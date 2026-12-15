@@ -68,6 +68,8 @@ The [Python SDK](docs/headless.md) sends audio and video from your own sources, 
 
 **2026-12-14** · Traced [outbound JSON and text framing](docs/outbound.md), compared synthetic events with macOS Foundation and tested two-way messaging between local peers.
 
+**2026-12-14** · Matched the negotiated channel ID in [two desktop construction paths](docs/headless.md#desktop-evidence) and tested the new defaults against an independently configured local peer.
+
 ## Check the catalog
 
 After installing the test dependencies above, run `.venv-webrtc/bin/python -m unittest discover -s tests -v` with Python 3.11 or later. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.

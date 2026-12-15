@@ -76,7 +76,7 @@ class LocalPeer:
         return contrast, frequency
 
 
-async def trial(bright_right=True, frequency=440, channel_id=None, binary=False):
+async def trial(bright_right=True, frequency=440, channel_id=0, binary=False):
     peer = LocalPeer()
     space = ActionSpace({"computer.text": lambda c: Step(c["text"])})
     try:
@@ -102,7 +102,7 @@ async def trial(bright_right=True, frequency=440, channel_id=None, binary=False)
 
 
 async def main():
-    for bright, hz, channel, binary in ((True, 440, None, False), (False, 440, 4, True),
+    for bright, hz, channel, binary in ((True, 440, 0, False), (False, 440, 0, True),
                                          (True, 880, 4, False), (False, 880, None, True)):
         action, contrast, detected = await trial(bright, hz, channel, binary)
         print(f"local peer | contrast {contrast:+d} | tone {detected} Hz | action {action}")

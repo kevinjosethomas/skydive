@@ -57,7 +57,7 @@ class Client(Generic[T]):
 
     def __init__(self, signal: Signaler, actions: ActionSpace[T], *,
                  video: MediaStreamTrack | None = None, audio: MediaStreamTrack | None = None,
-                 channel_label: str = "events", channel_id: int | None = None,
+                 channel_label: str = "", channel_id: int | None = 0,
                  configuration: RTCConfiguration | None = None,
                  require_native_actions: bool = False, decoder: Decoder = decode_event,
                  wait_for_session: bool = False,

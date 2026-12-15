@@ -5,13 +5,15 @@ import sys
 import unittest
 from pathlib import Path
 
+from aiortc import RTCSessionDescription
+
 from skydive import (
-    ActionSpace, Answer, AudioInput, Axis, AxisMode, Client, CloseReason, Move,
+    ActionSpace, Answer, AudioInput, Axis, AxisMode, Client, CloseReason, Move, VideoInput,
     Operation, ProtocolError, RemoteError, Scroll,
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
-from media_roundtrip import LocalPeer, Step, tone, trial
+from media_roundtrip import LocalPeer, Step, frames, tone, trial
 
 
 def heading(command):
@@ -24,12 +26,45 @@ def heading(command):
 class PeerTests(unittest.IsolatedAsyncioTestCase):
     async def test_media_and_decision(self):
         for right, hz, dcid, binary, expected in (
+            (True, 440, 0, False, Step.RIGHT), (False, 440, 0, True, Step.LEFT),
             (True, 440, None, False, Step.RIGHT), (False, 440, 4, True, Step.LEFT),
             (True, 880, 4, False, Step.LEFT), (False, 880, None, True, Step.RIGHT),
         ):
             with self.subTest(right=right, hz=hz, dcid=dcid, binary=binary):
                 action, _, _ = await trial(right, hz, dcid, binary)
                 self.assertEqual(action, expected)
+
+    async def test_independently_configured_channel_zero(self):
+        peer = LocalPeer()
+        self.addAsyncCleanup(peer.peer.close)
+        # Set up the other side before the offer. Do not mirror client options.
+        channel = peer.peer.createDataChannel("", negotiated=True, id=0)
+        incoming = asyncio.Queue()
+        channel.on("message", incoming.put_nowait)
+        announced = asyncio.Event()
+
+        @channel.on("open")
+        def opened():
+            channel.send('{"type":"session.created","session":{"id":"synthetic"}}')
+            announced.set()
+
+        async def signal(offer):
+            self.assertEqual((offer.label, offer.channel_id), ("", 0))
+            await peer.peer.setRemoteDescription(RTCSessionDescription(sdp=offer.sdp, type="offer"))
+            await peer.peer.setLocalDescription(await peer.peer.createAnswer())
+            return Answer(peer.peer.localDescription.sdp)
+
+        async with asyncio.timeout(10):
+            async with Client(signal, ActionSpace({"computer.move": Move.parse}),
+                              audio=AudioInput(tone(550)), video=VideoInput(frames(True), fps=20),
+                              wait_for_session=True) as client:
+                self.assertTrue(announced.is_set())
+                self.assertEqual(client.session.session_id, "synthetic")
+                self.assertEqual(set(peer.tracks), {"audio", "video"})
+                await asyncio.gather(*(track.recv() for track in peer.tracks.values()))
+                submitted = client.send_text("step")
+                self.assertEqual(json.loads(await incoming.get())["event_id"], submitted)
+                self.assertIsNone(peer.channel, "unexpected in-band channel")
 
     async def test_typed_input_and_result(self):
         peer = LocalPeer()
