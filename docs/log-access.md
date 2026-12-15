@@ -37,3 +37,9 @@ A restricted macOS diagnostic count over the preceding 40 minutes found 12 match
 If the installed UI offers a Connection Log during an authorized synthetic session, look for the labels **Show raw messages** and **Show command entries**. Both labels are present in the binary. Availability and layout remain unverified. **Show Session Log in Finder** may refer to a separately saved recording. No evidence shows that it exports the current window on demand.
 
 Use a blank environment with invented inputs. Keep prompts, screenshots, session information and original exports local. A useful first comparison is a single harmless action with the same event visible in both rendered and raw form. Document which keys and boundaries survive. A display copy can establish which text was shown. Only an independent same-event reference can establish byte identity. See the [validation plan](validation.md).
+
+## Active voice session follow-up
+
+On 2026-12-14 at approximately 22:07 Toronto time, the standalone Session menu offered Stop Voice, Stop Skydive and a combined stop-and-hide action. This verifies that the second menu check covered a different application state from the idle check above. No stop control was invoked. The standalone app's six normal menus still exposed no Connection Log or app-specific raw export. A recording item in macOS Services belongs to Instruments and was left alone.
+
+An isolated modifier key could not be held using the available automation, so this does not resolve modifier-only menu items. Neither the idle nor the active pass obtained an authorized raw sample. The executable hash still matched the recorded baseline.

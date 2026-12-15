@@ -7,6 +7,7 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 | Question | Research |
 | --- | --- |
 | Is the Connection Log visible? | [Menu and settings checks](docs/log-access.md) |
+| Does the Codex CLI supply the missing schema? | [Standard and experimental app server check](docs/app-server.md) |
 | What can the connection log actually show? | [Controller, data flow and serialization evidence](docs/connection-log.md) |
 | What did the earlier network capture establish? | [Observations and limitations](docs/observations.md) |
 | What types and names did the client retain? | [Event model](docs/event-model.md) · [Type catalog](catalog/types.json) · [Candidate mappings](catalog/evidence.json) |
@@ -31,6 +32,8 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 **2026-12-14** · Checked the idle app menus and compared [two successful negotiations](catalog/negotiations.json). The second included an additional Boolean transport field. The raw message view remains unverified.
 
 **2026-12-14** · Added a message comparison tool and defined acceptance checks for desktop parity. Only synthetic examples have been compared.
+
+**2026-12-14** · Checked the menus during an active voice session and generated both Codex CLI schema profiles offline. Neither exposed a supported Skydive message export.
 
 ## Check the catalog
 
