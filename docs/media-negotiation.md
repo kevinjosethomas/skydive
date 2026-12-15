@@ -39,6 +39,22 @@ The native levels varied between local execution environments. The cause is unve
 
 Separate [local integration tests](../tests/webrtc_integration.py) use two aiortc peers. They exercise decoded audio and video, the negotiated channel, synthetic actions and incoming audio consumption. The [parity checklist](parity.md) tracks the independent application messages and authorized service session still needed.
 
+## Native video and action round trip
+
+The [opt-in video test](../tests/native_video.py) connects the installed Python client to a [compiled macOS peer](../tests/native_video.m) using the same public WebRTC framework. This test opens actual local sockets. It exchanges descriptions through pipes, configures no external ICE servers, and limits the answer to UDP host candidates with addresses found in the local offer. A machine without a shared usable interface will fail this test. The native program creates no media sources, and the SDK supplies synthetic frames only. The answer is video receive-only with an SCTP data section.
+
+1. Both peers configure negotiated, ordered channel 0 with an empty label. A synthetic session announcement matches the ID assigned during local signaling and releases the SDK's media gate.
+2. Python submits typed input and streams 160 × 120 video at a target of 20 frames per second. The native H.264 receiver computes right-minus-left mean luma on decoded frames. The expected side stays in Python.
+3. The peer sends a pending action as text. After delivery, the test submits an interruption request. The peer sends a matching cancellation. The SDK wakes its waiter, exposes the cancellation and rejects a stale success result.
+4. The native peer sends the direction in a binary JSON message. The SDK maps its text command to a local enum and returns a result. The native delegate checks the outbound message kind, command ID and status before reporting contrast.
+
+| Bright side | Native luma difference | Python action | Cancelled result | Replacement result |
+| --- | ---: | --- | --- | --- |
+| Right | +219 | right | Rejected | Verified |
+| Left | −219 | left | Rejected | Verified |
+
+The measured luma difference is specific to these runs. The test requires the correct sign and a magnitude above 100. No device input or operating system actions are involved. This test exercises interoperability with a second WebRTC implementation. Its event names, order and text versus binary choices are deliberately synthetic. Only the [separate Python loopback tests](headless.md#validation) have verified audio delivery. Neither fixture establishes the actual Skydive message format, action space or service access.
+
 ## Reproduce on macOS
 
 Install the wheel and test dependencies as described in [headless validation](headless.md#validation). Use Xcode command line tools and the [public LiveKit WebRTC release](https://github.com/livekit/webrtc-xcframework/releases/tag/150.7871.10). The checksum is from its [Swift package manifest](https://github.com/livekit/webrtc-xcframework/blob/150.7871.10/Package.swift). Keep the framework outside this repository.
@@ -50,8 +66,11 @@ Install the wheel and test dependencies as described in [headless validation](he
   curl -fL -o "$temp/LiveKitWebRTC.zip" https://github.com/livekit/webrtc-xcframework/releases/download/150.7871.10/LiveKitWebRTC.xcframework.zip
   echo "8a521ec9ce843b143310c92260077717d3ddb4df82c21f3d99da92c455b7dd60  $temp/LiveKitWebRTC.zip" | shasum -a 256 -c -
   unzip -q "$temp/LiveKitWebRTC.zip" 'LiveKitWebRTC.xcframework/macos-*/*' -d "$temp"
-  .venv-webrtc/bin/python tests/compare_native_offer.py "$temp/LiveKitWebRTC.xcframework/macos-arm64_x86_64"
+  framework="$temp/LiveKitWebRTC.xcframework/macos-arm64_x86_64"
+  .venv-webrtc/bin/python tests/compare_native_offer.py "$framework"
+  # Optional, opens a local WebRTC connection for each scene
+  .venv-webrtc/bin/python tests/native_video.py "$framework"
 )
 ```
 
-The harness compiles the standalone test in a temporary directory. It reports only codec profiles and pass status. No desktop installation, user session, camera or microphone input is required.
+Each harness compiles its own test in a temporary directory. The reports contain codec profiles, synthetic contrast, decisions and pass status. No desktop installation, user session, camera or microphone input is required.

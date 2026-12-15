@@ -38,11 +38,11 @@ def profile(raw, *, answer=False):
     return [p["profile-level-id"] for p in primary.values()]
 
 
-def compile_peer(framework_dir, output):
+def compile_peer(framework_dir, output, source="native_offer.m"):
     subprocess.run([
         "xcrun", "clang", "-fobjc-arc", "-fmodules", f"-fmodules-cache-path={output.parent}/modules",
         f"-F{framework_dir}", "-framework", "Foundation", "-framework", "LiveKitWebRTC",
-        f"-Wl,-rpath,{framework_dir}", str(Path(__file__).with_name("native_offer.m")), "-o", str(output),
+        f"-Wl,-rpath,{framework_dir}", str(Path(__file__).with_name(source)), "-o", str(output),
     ], check=True)
 
 

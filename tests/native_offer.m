@@ -1,23 +1,10 @@
 // Independent, synthetic offers from the public LiveKit WebRTC framework.
 // No capture devices, signaling service, external ICE servers, or local descriptions.
-#import <Foundation/Foundation.h>
-#import <LiveKitWebRTC/LiveKitWebRTC.h>
+#import "native_common.h"
 
 _Static_assert(LKRTCSdpSemanticsUnifiedPlan == 1, "SDP semantics changed");
 _Static_assert(LKRTCBundlePolicyMaxBundle == 2, "BUNDLE enum changed");
 _Static_assert(LKRTCRtpTransceiverDirectionSendRecv == 0, "direction enum changed");
-
-static void check(BOOL ok, NSString *stage) {
-    if (!ok) {
-        fprintf(stderr, "Native comparison failed at %s\n", stage.UTF8String);
-        exit(1);
-    }
-}
-
-static void waitFor(dispatch_semaphore_t done) {
-    check(dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC)) == 0,
-          @"completion timeout");
-}
 
 static NSArray *preferred(LKRTCPeerConnectionFactory *factory, NSString *kind, NSArray *names) {
     NSMutableArray *result = [NSMutableArray array];
