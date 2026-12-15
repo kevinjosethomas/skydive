@@ -25,3 +25,13 @@ private/
 
 # Local comparison samples
 *.bin
+
+# Local build and test artifacts
+.build/
+.swiftpm/
+dist/
+build/
+*.egg-info/
+.venv*/
+.pytest_cache/
+.ruff_cache/

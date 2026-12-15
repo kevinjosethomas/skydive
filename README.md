@@ -1,8 +1,20 @@
 # Skydive
 
-Independent interoperability research on Skydive for macOS. The goal is to understand how a real Skydive session might drive a simulator with different observations and controls. This repository contains evidence and design notes. It has no affiliation with OpenAI.
+Headless Python WebRTC transport and independent research into Skydive interoperability. No affiliation with OpenAI.
 
-**Current result.** The desktop build includes a connection log, a typed event model and a JSON validation path. No verified sample connects the log's displayed bytes to the original WebRTC application message. No third-party Skydive client has been demonstrated.
+## Run the headless test
+
+```sh
+uv venv --python 3.13 .venv-webrtc
+uv pip install --python .venv-webrtc/bin/python '.[test]'
+.venv-webrtc/bin/python examples/media_roundtrip.py
+```
+
+The [Python SDK](docs/headless.md) sends audio and video from your own sources, receives data channel events and projects validated commands into typed simulator actions. No macOS application, microphone, display or desktop session is required.
+
+**Status.** The [local test peer](examples/media_roundtrip.py) computes decisions from decoded sound and pixels. An authenticated Skydive signaling adapter is missing. These tests establish local WebRTC behavior only. No original application messages have been obtained from the service.
+
+## Research
 
 | Question | Research |
 | --- | --- |
@@ -47,6 +59,8 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 
 **2026-12-14** · Cross-checked all 106 names against separate string tables and traced the nested command prefix and typed reads for 11 kinds.
 
+**2026-12-14** · Added the [headless WebRTC SDK](docs/headless.md), compared two further negotiations and traced startup metadata and the command extension list.
+
 ## Check the catalog
 
-Run `python3 -m unittest discover -s tests -v` with Python 3.10 or later. Install `jsonschema==4.26.0` to include the four optional synthetic schema tests. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.
+After installing the test dependencies above, run `.venv-webrtc/bin/python -m unittest discover -s tests -v` with Python 3.11 or later. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.

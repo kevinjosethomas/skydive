@@ -1,0 +1,255 @@
+"""A headless, one-session WebRTC client. Signaling belongs to the provider."""
+from __future__ import annotations
+
+import asyncio
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Generic, TypeVar
+
+from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription, MediaStreamTrack
+from aiortc.mediastreams import MediaStreamError
+
+from .actions import ActionSpace, Batch, Event, Operation, ProtocolError, SessionCreated, decode_event
+
+T = TypeVar("T")
+
+
+@dataclass(frozen=True, slots=True)
+class Offer:
+    sdp: str = field(repr=False)
+    label: str
+    channel_id: int | None
+    requested_actions: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Answer:
+    sdp: str = field(repr=False)
+    accepted_actions: tuple[str, ...] = ()
+
+
+Signaler = Callable[[Offer], Awaitable[Answer]]
+Decoder = Callable[[str | bytes], Batch | SessionCreated | None]
+
+
+class _Sender(MediaStreamTrack):
+    def __init__(self, source: MediaStreamTrack, fail):
+        super().__init__()
+        self.kind = source.kind
+        self.source = source
+        self._fail = fail
+
+    async def recv(self):
+        try:
+            return await self.source.recv()
+        except MediaStreamError:
+            raise
+        except Exception:
+            self._fail(ProtocolError(f"{self.kind} input failed"))
+            raise MediaStreamError from None
+
+
+class Client(Generic[T]):
+    """One WebRTC peer and one event consumer. Each instance can be opened once."""
+
+    def __init__(self, signal: Signaler, actions: ActionSpace[T], *,
+                 video: MediaStreamTrack | None = None, audio: MediaStreamTrack | None = None,
+                 channel_label: str = "events", channel_id: int | None = None,
+                 configuration: RTCConfiguration | None = None,
+                 require_native_actions: bool = False, decoder: Decoder = decode_event,
+                 wait_for_session: bool = False,
+                 queue_limit: int = 128, timeout: float = 15):
+        if video is None and audio is None:
+            raise ValueError("provide video, audio or both")
+        for track, kind in ((video, "video"), (audio, "audio")):
+            if track is not None and track.kind != kind:
+                raise ValueError(f"expected a {kind} track")
+        if queue_limit < 1 or timeout <= 0:
+            raise ValueError("limits must be positive")
+        if channel_id is not None and (type(channel_id) is not int or not 0 <= channel_id < 65535):
+            raise ValueError("invalid negotiated channel id")
+        self._signal, self._space, self._decoder = signal, actions, decoder
+        self._tracks = [t for t in (audio, video) if t is not None]
+        self._config = configuration or RTCConfiguration(iceServers=[])
+        self._label, self._id = channel_label, channel_id
+        self._native, self._timeout = require_native_actions, timeout
+        self._peer: RTCPeerConnection | None = None
+        self._channel = None
+        self._started = self._closed = self._consuming = False
+        self._open = asyncio.Event()
+        self._created = asyncio.Event()
+        self._wait_for_session = wait_for_session
+        self.session: SessionCreated | None = None
+        self.channel_opened_at: float | None = None
+        self.session_created_at: float | None = None
+        self._error: Exception | None = None
+        self._shutdown: asyncio.Task | None = None
+        self._queue = asyncio.Queue(maxsize=queue_limit)
+        self._last_seq: int | None = None
+        self._cancelled: set[str] = set()
+        self._ready: set[str] = set()
+        self.ignored_events = 0
+        self.connected_at: float | None = None
+
+    async def __aenter__(self):
+        if self._started or self._closed:
+            raise RuntimeError("create a new client per session")
+        self._started = True
+        try:
+            async with asyncio.timeout(self._timeout):
+                pc = self._peer = RTCPeerConnection(self._config)
+                for track in self._tracks:
+                    pc.addTransceiver(_Sender(track, self._fail), direction="sendonly")
+                channel = self._channel = pc.createDataChannel(
+                    self._label, ordered=True, negotiated=self._id is not None, id=self._id)
+                channel.on("message", self._on_message)
+
+                @channel.on("open")
+                def channel_opened():
+                    self.channel_opened_at = time.monotonic()
+                    self._open.set()
+
+                channel.on("close", lambda: self._fail(ConnectionError("data channel closed")))
+
+                @pc.on("connectionstatechange")
+                def state_changed():
+                    if pc.connectionState in ("failed", "closed"):
+                        self._fail(ConnectionError("WebRTC peer disconnected"))
+
+                await pc.setLocalDescription(await pc.createOffer())
+                requested = self._space.names if self._native else ()
+                answer = await self._signal(Offer(pc.localDescription.sdp, self._label, self._id, requested))
+                if not set(requested).issubset(answer.accepted_actions):
+                    raise ProtocolError("provider did not accept the requested native actions")
+                await pc.setRemoteDescription(RTCSessionDescription(sdp=answer.sdp, type="answer"))
+                await self._open.wait()
+                if self._wait_for_session:
+                    await self._created.wait()
+                if self._error:
+                    raise self._error
+                if self._closed:
+                    raise ConnectionError("closed during setup")
+                self.connected_at = time.monotonic()
+                return self
+        except BaseException:
+            await self.close()
+            raise
+
+    async def __aexit__(self, *_):
+        await self.close()
+
+    def _fail(self, error: Exception):
+        if self._closed or self._error is not None:
+            return
+        self._error = error
+        self._begin_shutdown()
+
+    def _begin_shutdown(self):
+        if self._shutdown is None:
+            self._closed = True
+            self._open.set()
+            self._created.set()
+            self._discard()
+            self._shutdown = asyncio.create_task(self._finish_shutdown())
+
+    def _discard(self):
+        while not self._queue.empty():
+            self._queue.get_nowait()
+        self._queue.put_nowait(None)
+
+    def _on_message(self, message: bytes | str):
+        if self._closed or self._error:
+            return
+        try:
+            received = time.monotonic()
+            if len(message) > 1_048_576 or (isinstance(message, str) and len(message.encode()) > 1_048_576):
+                raise ProtocolError("message size limit exceeded")
+            batch = self._decoder(message)
+            if batch is None:
+                self.ignored_events += 1
+                return
+            if isinstance(batch, SessionCreated):
+                if self.session is not None:
+                    raise ProtocolError("unexpected second session")
+                self.session = batch
+                self.session_created_at = received
+                self._created.set()
+                return
+            if self._wait_for_session and self.session is None:
+                raise ProtocolError("batch before session.created")
+            if self._last_seq is not None and batch.sequence <= self._last_seq:
+                raise ProtocolError("repeated or out-of-order batch")
+            self._last_seq = batch.sequence
+            if len(batch.updates) > self._queue.maxsize - self._queue.qsize():
+                raise ProtocolError("consumer queue full")
+            for update in batch.updates:
+                if update.op == Operation.CANCELLED:
+                    self._cancelled.add(update.command_id)
+                if update.op == Operation.READY:
+                    if update.command_id in self._ready:
+                        raise ProtocolError("repeated ready command")
+                    self._ready.add(update.command_id)
+                if len(self._ready) + len(self._cancelled) > 65_536:
+                    raise ProtocolError("session command limit exceeded")
+                self._queue.put_nowait((batch.sequence, update, received, isinstance(message, bytes)))
+        except ProtocolError as error:
+            self._fail(error)
+        except Exception:
+            self._fail(ProtocolError("event decoder failed"))
+
+    async def events(self) -> AsyncIterator[Event[T]]:
+        if self.connected_at is None or self._consuming:
+            raise RuntimeError("open a session and use a single event consumer")
+        self._consuming = True
+        try:
+            while True:
+                if self._error:
+                    raise self._error
+                if self._closed:
+                    return
+                item = await self._queue.get()
+                if item is None:
+                    if self._error:
+                        raise self._error
+                    return
+                seq, update, received, binary = item
+                try:
+                    action = None if update.command_id in self._cancelled else self._space.project(update)
+                except Exception:
+                    self._fail(ProtocolError("action validation failed"))
+                    raise self._error from None
+                yield Event(seq, update, action, received, binary)
+        finally:
+            self._consuming = False
+
+    async def actions(self) -> AsyncIterator[T]:
+        stream = self.events()
+        try:
+            async for event in stream:
+                if event.action is not None:
+                    yield event.action
+        finally:
+            await stream.aclose()
+
+    async def stats(self):
+        if self._peer is None or self._closed:
+            raise RuntimeError("session is not open")
+        return await self._peer.getStats()
+
+    async def close(self):
+        self._begin_shutdown()
+        await asyncio.shield(self._shutdown)
+
+    async def _finish_shutdown(self):
+        try:
+            if self._peer is not None:
+                await self._peer.close()
+        finally:
+            for track in self._tracks:
+                track.stop()
+            async with asyncio.TaskGroup() as group:
+                for track in self._tracks:
+                    closer = getattr(track, "aclose", None)
+                    if closer:
+                        group.create_task(closer())

@@ -24,6 +24,22 @@
       "submissionIdSamples": ["string", "string"],
       "sampledFiles": [{"seenReferenceItemArray": true, "elementTypes": ["string", "string"]}, {"seenReferenceItemArray": false}],
       "answer": {"session": {"id": "string"}, "transport": {"type": "webrtc", "sdp": "string"}}
+    },
+    {
+      "at": "2026-12-14T22:45:04-05:00",
+      "status": 201,
+      "transport": {"dcid": "number", "type": "webrtc", "instant_connect": "boolean", "sdp": "string"},
+      "submissionIdSamples": ["string", "string"],
+      "sampledFiles": [{"seenReferenceItemArray": true, "elementTypes": ["string", "string"]}, {"seenReferenceItemArray": false}],
+      "answer": {"session": {"id": "string"}, "transport": {"type": "webrtc", "sdp": "string"}}
+    },
+    {
+      "at": "2026-12-14T22:51:51-05:00",
+      "status": 201,
+      "transport": {"dcid": "number", "type": "webrtc", "instant_connect": "boolean", "sdp": "string"},
+      "submissionIdSamples": ["string", "string"],
+      "sampledFiles": [{"seenReferenceItemArray": true, "elementTypes": ["string", "string"]}, {"seenReferenceItemArray": false}],
+      "answer": {"session": {"id": "string"}, "transport": {"type": "webrtc", "sdp": "string"}}
     }
   ],
   "orderComparison": {
