@@ -88,6 +88,7 @@ class Client(Generic[T]):
         self._queue = asyncio.Queue(maxsize=queue_limit)
         self._last_seq: int | None = None
         self._cancelled: set[str] = set()
+        self._interrupts: dict[str, asyncio.Event] = {}
         self._ready: set[str] = set()
         self.ignored_events = 0
         self.connected_at: float | None = None
@@ -150,6 +151,9 @@ class Client(Generic[T]):
             self._closed = True
             self._open.set()
             self._created.set()
+            for interrupt in self._interrupts.values():
+                interrupt.set()
+            self._interrupts.clear()
             self._discard()
             self._shutdown = asyncio.create_task(self._finish_shutdown())
 
@@ -186,6 +190,9 @@ class Client(Generic[T]):
             for update in batch.updates:
                 if update.op == Operation.CANCELLED:
                     self._cancelled.add(update.command_id)
+                    interrupt = self._interrupts.pop(update.command_id, None)
+                    if interrupt is not None:
+                        interrupt.set()
                 if update.op == Operation.READY:
                     if update.command_id in self._ready:
                         raise ProtocolError("repeated ready command")
@@ -231,6 +238,22 @@ class Client(Generic[T]):
                     yield event.action
         finally:
             await stream.aclose()
+
+    async def wait_cancelled(self, command_id: str) -> None:
+        """Watch a ready command without competing with the event consumer.
+
+        Returns on explicit cancellation. Shutdown without cancellation raises
+        ConnectionError. Use an asyncio timeout for the simulator's own deadline.
+        """
+        if command_id in self._cancelled:
+            return
+        if command_id not in self._ready:
+            raise ValueError("expected a known ready command")
+        if not self._closed:
+            interrupt = self._interrupts.setdefault(command_id, asyncio.Event())
+            await interrupt.wait()
+        if command_id not in self._cancelled:
+            raise ConnectionError("session closed before cancellation") from self._error
 
     async def stats(self):
         if self._peer is None or self._closed:

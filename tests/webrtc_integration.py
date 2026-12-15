@@ -5,7 +5,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from skydive import ActionSpace, Answer, AudioInput, Client, ProtocolError
+from skydive import ActionSpace, Answer, AudioInput, Axis, AxisMode, Client, Move, Operation, ProtocolError, Scroll
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
 from media_roundtrip import LocalPeer, Step, tone, trial
@@ -27,6 +27,38 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(right=right, hz=hz, dcid=dcid, binary=binary):
                 action, _, _ = await trial(right, hz, dcid, binary)
                 self.assertEqual(action, expected)
+
+    async def test_interruption_after_delivery(self):
+        peer = LocalPeer()
+        self.addAsyncCleanup(peer.peer.close)
+        actions = ActionSpace({"computer.move": Move.parse, "computer.scroll": Scroll.parse})
+
+        def send(seq, *updates):
+            peer.channel.send(json.dumps({
+                "type": "computer.commands", "batch_seq": seq, "updates": updates,
+            }).encode())
+
+        async with asyncio.timeout(8):
+            async with Client(peer.signal, actions, audio=AudioInput(tone(550))) as client:
+                await peer.open.wait()
+                send(1, {"op": "ready", "command_id": "move",
+                         "command": {"type": "computer.move", "x": {"absolute": 15},
+                                     "y": {"relative": -7}}})
+                events = client.events()
+                event = await anext(events)
+                self.assertEqual(event.action, Move(Axis(AxisMode.ABSOLUTE, 15),
+                                                    Axis(AxisMode.RELATIVE, -7)))
+                waiter = asyncio.create_task(client.wait_cancelled(event.update.command_id))
+                send(2, {"op": "cancelled", "command_id": "other"},
+                     {"op": "ready", "command_id": "scroll",
+                      "command": {"type": "computer.scroll", "dx": -1, "dy": 2}})
+                self.assertEqual((await anext(events)).update.command_id, "other")
+                self.assertEqual((await anext(events)).action, Scroll(-1, 2))
+                self.assertFalse(waiter.done())
+                send(3, {"op": "cancelled", "command_id": "move"})
+                await waiter
+                self.assertEqual((await anext(events)).update.op, Operation.CANCELLED)
+                await events.aclose()
 
     async def test_peer_advertises_simulation_action(self):
         peer = LocalPeer()

@@ -31,7 +31,7 @@ For a runnable example see [media_roundtrip.py](../examples/media_roundtrip.py).
 | Signaling | An async callable receives an Offer containing SDP, local channel settings and any requested action names. Return an Answer with remote SDP. Keep provider authentication, authorization, session configuration and provider-side teardown in the adapter. |
 | Action negotiation | With `require_native_actions=True`, the caller requests every registered name. The adapter must explicitly confirm all of them in `Answer.accepted_actions` before the client applies the SDP answer. These fields are an SDK interface and have no established equivalent in the Skydive request. |
 | Events | Consume one of `client.events()` or `client.actions()` at a time. Events preserve sequence, update metadata, monotonic receive time, text versus binary kind and any mapped action. Only a ready update with a complete, registered command can produce an action. |
-| Interruption | Cancellation suppresses undelivered actions with the same command ID. Read events to handle cancellation after delivery. The caller owns rollback. Leaving the context closes the connection and all supplied tracks. |
+| Interruption | Cancellation suppresses undelivered actions with the same command ID. Use `wait_cancelled(command_id)` to watch an already delivered proposal while consuming events. The caller owns rollback. Leaving the context closes the connection and all supplied tracks. |
 | Diagnostics | `await client.stats()` returns aiortc statistics. Channel open, session creation and local connection completion have distinct timestamps. No timestamp measures model computation. SDP, command arguments and source frames may contain sensitive data. Keep them local. |
 
 The [aiortc peer API](https://aiortc.readthedocs.io/en/latest/api.html) handles ICE, DTLS, SRTP and SCTP. The client defaults to no external ICE servers. A supplied RTCConfiguration can override that. Only exchange SDP with trusted peers. The default ordered channel uses in-band negotiation. Passing a channel ID selects an agreed out-of-band channel. The default label and channel settings are local choices.
@@ -39,6 +39,21 @@ The [aiortc peer API](https://aiortc.readthedocs.io/en/latest/api.html) handles 
 The setup timeout defaults to 15 seconds. Use an outer asyncio timeout for decision deadlines. The optional `wait_for_session=True` gate additionally waits for a parsed session creation event and rejects early batches. Media transmission can start when WebRTC connects, before that event arrives.
 
 The decoder accepts JSON text or UTF-8 bytes. It ignores unknown event types, exposes unknown command names to event consumers without projecting actions, and rejects malformed batches. It never treats a preview or a text delta as an executable command. The client requires increasing batch numbers, allows gaps, and fails closed on duplicate ready IDs, parser failure or overflow. Default limits are 128 queued updates, 1 MiB per message and 65,536 ready plus cancelled IDs combined. These are local policies. The service's ordering, retransmission and recovery rules remain unverified.
+
+## Typed movement and interruption
+
+```python
+from skydive import ActionSpace, Move, Scroll
+
+space: ActionSpace[Move | Scroll] = ActionSpace({
+    "computer.move": Move.parse,
+    "computer.scroll": Scroll.parse,
+})
+```
+
+Pass this space to Client. The parsers return axis modes and integers as [inferred from the decoder](inbound-decoder.md#movement-and-scroll). Interpret them in the caller's simulation. Validate units and bounds there before applying anything.
+
+Use `client.events()` to retain the command ID. After receiving an action, a separate task can await `client.wait_cancelled(event.update.command_id)`. The wait completes on a matching cancellation, even if it has already arrived. It leaves the event available to the reader. A missing ready ID raises ValueError unless cancellation is already known. Shutdown without a matching cancellation raises ConnectionError. Cancel the waiting task when simulation work finishes. No callback can undo work already performed. These are SDK behaviors tested with synthetic messages. The desktop's behavior after delivery is unknown.
 
 ## Desktop evidence
 
@@ -62,7 +77,7 @@ uv pip install --python .venv-webrtc/bin/python dist/headless/*.whl numpy jsonsc
 .venv-webrtc/bin/python examples/media_roundtrip.py
 ```
 
-The opt-in integration suite opens two local WebRTC peers. It checks transport statistics, decoded signal content, both channel negotiation modes, both message kinds, custom action acknowledgment, malformed-event shutdown and the optional session gate. A peer that never accepts the client's requested action names is covered separately by a unit test.
+The opt-in integration suite opens two local WebRTC peers. It checks transport statistics, decoded signal content, both channel negotiation modes, both message kinds, custom action acknowledgment, malformed-event shutdown, the optional session gate and cancellation after delivery. The interruption test sends a mixed-mode move, cancels an unrelated ID, delivers a scroll and cancels the original move. Only the last update releases the waiting task. A peer that never accepts the client's requested action names is covered separately by a unit test.
 
 | Bright half | Input tone | Detected peak | Returned direction |
 | --- | ---: | ---: | --- |

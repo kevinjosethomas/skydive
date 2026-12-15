@@ -10,6 +10,16 @@
     "updates": {"type": "array", "items": {"$ref": "#/$defs/update"}}
   },
   "$defs": {
+    "signed": {"type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807},
+    "axis": {
+      "type": "object",
+      "description": "The absolute read takes priority. Only a missing or null absolute selects relative.",
+      "properties": {
+        "absolute": {"type": ["integer", "null"], "minimum": 0, "maximum": 18446744073709551615}
+      },
+      "if": {"required": ["absolute"], "properties": {"absolute": {"type": "integer"}}},
+      "else": {"required": ["relative"], "properties": {"relative": {"$ref": "#/$defs/signed"}}}
+    },
     "update": {
       "type": "object",
       "required": ["op", "command_id"],
@@ -61,6 +71,13 @@
       },
       "allOf": [
         {
+          "if": {"properties": {"type": {"const": "computer.move"}}},
+          "then": {
+            "required": ["x", "y"],
+            "properties": {"x": {"$ref": "#/$defs/axis"}, "y": {"$ref": "#/$defs/axis"}}
+          }
+        },
+        {
           "if": {"properties": {"type": {"enum": ["computer.click", "computer.drag"]}}},
           "then": {"required": ["button"], "properties": {"button": {"type": "string"}}}
         },
@@ -70,7 +87,10 @@
         },
         {
           "if": {"properties": {"type": {"enum": ["computer.scroll"]}}},
-          "then": {"required": ["dy"], "properties": {"dy": {"type": "integer"}}}
+          "then": {
+            "required": ["dy", "dx"],
+            "properties": {"dy": {"$ref": "#/$defs/signed"}, "dx": {"$ref": "#/$defs/signed"}}
+          }
         },
         {
           "if": {"properties": {"type": {"enum": ["computer.hotkey"]}}},

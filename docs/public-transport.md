@@ -25,6 +25,10 @@ The [checker](../tools/check_public_references.py) counts unique dotted strings 
 
 The OpenAI developer documentation endpoint index reviewed on the same date listed 263 paths under the public v1 API. No path named Skydive or matched the observed negotiation path. This check covers the published list only. Third-party Skydive access through a desktop subscription remains **unverified**.
 
+## ChatGPT plan authorization
+
+The [Sign in with ChatGPT quickstart](https://developers.openai.com/siwc/quickstart) distinguishes identity access from inference. For the open-source ChatGPT plan flow, the [inference guide](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) directs clients to the public Responses API and rules out ChatGPT backend endpoints for that flow. The [preview limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) also exclude native computer use. This route supplies no documented permission or signaling contract for a Skydive WebRTC offer. A separate authorized integration may exist. None was verified in this review. The SDK does not request subscription tokens.
+
 ## Reproduce without a session
 
 Save the two linked Markdown references locally and run the command below. The script reads local files only. It checks the page titles, a known type on each page and the Live 201 WebRTC example before reporting results. Hashes identify the exact downloaded files used here. Recheck results if a hash changes.

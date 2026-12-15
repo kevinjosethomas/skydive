@@ -86,7 +86,7 @@ class CommandSchema(unittest.TestCase):
     def test_kind_specific_projections(self):
         cases = [
             ("click", "button", "example"), ("drag", "button", "example"),
-            ("text", "text", "sample"), ("scroll", "dy", -1),
+            ("text", "text", "sample"),
             ("hotkey", "name", "example"), ("sleep", "ms", 1.25),
             ("wait", "timestamp", 1.5), ("canvas", "canvas_id", "example"),
             ("task.activate", "task_id", 1), ("task.dismiss", "task_id", 2),
@@ -101,3 +101,22 @@ class CommandSchema(unittest.TestCase):
                 self.assertFalse(self.valid(update))
                 cmd[key] = value
                 self.assertTrue(self.valid(update))
+
+    def test_coordinate_read_order(self):
+        def valid(**args):
+            return self.valid({"op": "ready", "command_id": "sample", "command": args})
+
+        move = {"type": "computer.move", "x": {"absolute": 0}}
+        self.assertFalse(valid(**move))
+        for y in ({"absolute": 2**64 - 1}, {"absolute": None, "relative": -(2**63)},
+                  {"relative": 2**63 - 1}, {"absolute": 1, "relative": -1}):
+            self.assertTrue(valid(**move, y=y))
+        for y in (0, {}, {"absolute": -1, "relative": 1}, {"absolute": 2**64},
+                  {"relative": 2**63}, {"relative": False}, {"absolute": None}):
+            self.assertFalse(valid(**move, y=y))
+
+        scroll = {"type": "computer.scroll", "dy": -1}
+        self.assertTrue(valid(**scroll, dx=0))
+        self.assertFalse(valid(**scroll))
+        self.assertFalse(valid(**scroll, dx=-(2**63) - 1))
+        self.assertFalse(valid(type="computer.scroll", dx=1))

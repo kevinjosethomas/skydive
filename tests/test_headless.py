@@ -129,3 +129,36 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
             async with c:
                 self.fail("no peer")
         self.assertTrue(c._closed)
+
+    async def test_waiters_do_not_consume_events(self):
+        client = make_client()
+        self.addAsyncCleanup(client.close)
+        client.connected_at = 1
+        client._on_message(encode(READY))
+        with self.assertRaises(ValueError):
+            await client.wait_cancelled("unknown")
+        async with asyncio.timeout(1):
+            first, second = (asyncio.create_task(client.wait_cancelled("one")) for _ in range(2))
+            await asyncio.sleep(0)
+            first.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await first
+            self.assertFalse(second.done())
+            client._on_message(encode(CANCEL, seq=2))
+            await second
+            await client.wait_cancelled("one")
+            stream = client.events()
+            self.assertIsNone((await anext(stream)).action)
+            self.assertEqual((await anext(stream)).update.op, Operation.CANCELLED)
+            await stream.aclose()
+
+    async def test_close_is_distinct_from_cancel(self):
+        client = make_client()
+        client._on_message(encode(READY))
+        waiter = asyncio.create_task(client.wait_cancelled("one"))
+        await asyncio.sleep(0)
+        await client.close()
+        with self.assertRaises(ConnectionError):
+            await asyncio.wait_for(waiter, 1)
+        with self.assertRaises(ConnectionError):
+            await client.wait_cancelled("one")
