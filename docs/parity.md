@@ -1,0 +1,37 @@
+# Measuring parity with the desktop client
+
+**Reference** · Skydive for macOS, build 26.1213.1002518. Compare against the same version and task conditions. No live application message pair is available. The following is an acceptance plan, with no claimed percentage of compatibility.
+
+| Check | Reference evidence today | What would count as a pass |
+| --- | --- | --- |
+| Session initialization | Two filtered offers and two matching answer shapes | A supported client accepts both variants, including missing fields, and can establish and close an approved test session. |
+| Message serialization | Swift field and coding key inventories | Independent, direction-labeled application buffers for the same synthetic run. Match message boundaries, order and bytes. Report any known representation changes separately. |
+| Actions | 11 observed ready labels, 33 local kinds | Match per-action inputs and resulting simulator state. Test every supported kind. Leave uncovered kinds explicitly unverified. |
+| Streaming | Four operation names and batch-related type evidence | Compare begin, partial updates, completion, interruption and repeated updates against reference traces. Check for duplicate execution and stale actions. |
+| Task continuity | State revision and history metadata | Compare before and after a supported reconnect. Verify task order, pending commands and state revisions. |
+| Timing | Names of timing stages only | Compare setup, first response and first visible action p50/p95 on matched trials with failures and timeouts reported. Agree tolerances before measuring. |
+| Control and review | Desktop UI and public product descriptions | Interruptions take effect, review decisions are honored and no cancelled action reaches the simulator. |
+
+A client that successfully encodes one example has demonstrated a single example. A client that drives the same simple scene through desktop input has demonstrated behavior. Neither result establishes complete protocol support.
+
+## Comparing application buffers
+
+The [offline comparator](../tools/compare_messages.py) uses two independently supplied sets of local samples. It has no network dependency and does not connect to Skydive. Use invented test data or a supported export of a synthetic task. Keep originals outside the repository. The earlier proxy JSONL contains filtered schemas and cannot serve as an exact reference.
+
+Use two distinct folders, each with one file per **known** message boundary. Use the client perspective on both sides. For example:
+
+```text
+000001.sent.bin
+000002.received.bin
+000003.received.bin
+```
+
+Run `python3 tools/compare_messages.py /path/to/reference /path/to/candidate`. The process returns 0 for an exact ordered match, 1 for a difference and 2 for invalid inputs. Input directories must be nonempty and numbered consecutively from 1. The tool compares all bytes, including trailing newlines. It never strips a wrapper, sorts the events, merges partial frames or rewrites dynamic identifiers.
+
+For positions with different bytes or direction, the report includes length, direction and byte comparisons. It separately compares UTF-8 JSON values with decimal numbers, preserving array order, nulls and Boolean types. Duplicate object keys, invalid UTF-8, nonfinite values and unsupported encodings leave the semantic comparison unscored. Output contains no message bodies, field names or sample identifiers. It does expose lengths, ordering and counts.
+
+A match across two copies of one display is not independent evidence. A copied UI string may have undergone formatting, truncation or newline conversion. If only displayed text is available, label the result **display equivalence**. For messages with dynamic IDs and timestamps, a faithful byte test needs the same original message or a controlled fixture. Independently timed sessions will naturally differ.
+
+### Current verification
+
+The synthetic suite tests key ordering, numeric spelling, Unicode escapes, direction, frame splits, repeated events, omission versus null, large numbers, invalid or ambiguous JSON, exact newlines, and output privacy. It does not validate a Skydive encoder, decoder, session, or action executor.

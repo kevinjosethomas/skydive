@@ -11,7 +11,7 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 | What did the earlier network capture establish? | [Observations and limitations](docs/observations.md) |
 | What types and names did the client retain? | [Event model](docs/event-model.md) · [Type catalog](catalog/types.json) · [Candidate mappings](catalog/evidence.json) |
 | How are the types encoded or decoded? | [Serialization analysis](docs/serialization.md) · [Protocol conformances](catalog/coding.json) |
-| What would prove client compatibility? | [Validation plan](docs/validation.md) |
+| What would prove client compatibility? | [Parity checklist and offline comparison](docs/parity.md) · [Validation plan](docs/validation.md) |
 
 ## Evidence rules
 
@@ -29,6 +29,8 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 **2026-12-14** · Compared 53 transceiver types with Swift conformance records. The command model and its coding keys have zero property names in common. Added an offline comparison with a build mismatch check.
 
 **2026-12-14** · Checked the idle app menus and compared [two successful negotiations](catalog/negotiations.json). The second included an additional Boolean transport field. The raw message view remains unverified.
+
+**2026-12-14** · Added a message comparison tool and defined acceptance checks for desktop parity. Only synthetic examples have been compared.
 
 ## Check the catalog
 
