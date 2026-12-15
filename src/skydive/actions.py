@@ -16,6 +16,31 @@ class ProtocolError(ValueError):
     pass
 
 
+class RemoteError(ProtocolError):
+    """Peer-supplied fields are available explicitly, outside default error output."""
+
+    def __init__(self, code: str, message: str, client_event_id: str | None,
+                 error_type: str | None):
+        super().__init__("peer reported an error")
+        self.code = code
+        self.message = message
+        self.client_event_id = client_event_id
+        self.error_type = error_type
+
+
+class CloseReason(StrEnum):
+    CLIENT_CLOSED = "client_closed"
+    EXPIRED = "expired"
+    PROTOCOL_ERROR = "protocol_error"
+    SERVER_CLOSED = "server_closed"
+
+
+@dataclass(frozen=True, slots=True)
+class SessionClosed:
+    reason: CloseReason
+    has_frame_token_totals: bool = False
+
+
 class Operation(StrEnum):
     BEGIN = "begin"
     DELTA = "delta"
@@ -39,6 +64,7 @@ class SessionCreated:
     session_id: str = field(repr=False)
     state_revision: int | None = None
     has_history: bool = False
+    window_index: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,8 +131,28 @@ def _update(data) -> Update:
     return Update(op, data["command_id"], payload, kind, field, fragment, timestamp)
 
 
-def decode_event(message: str | bytes) -> Batch | SessionCreated | None:
-    """Recognize the inferred inbound shape. Other event types return None."""
+def _optional_int(value: object) -> int | None:
+    if value is None:
+        return None
+    if type(value) is not int or not -(2**63) <= value < 2**63:
+        raise ProtocolError("invalid session integer")
+    return value
+
+
+def _parse_error(data: object) -> RemoteError:
+    if not isinstance(data, dict):
+        raise ProtocolError("missing error details")
+    code, message = data.get("code"), data.get("message")
+    event_id, kind = data.get("client_event_id"), data.get("type")
+    if not isinstance(code, str) or not isinstance(message, str):
+        raise ProtocolError("invalid error code or message")
+    if any(x is not None and not isinstance(x, str) for x in (event_id, kind)):
+        raise ProtocolError("invalid error metadata")
+    return RemoteError(code, message, event_id, kind)
+
+
+def decode_event(message: str | bytes) -> Batch | SessionCreated | SessionClosed | None:
+    """Decode known events, raise RemoteError for peer errors and ignore unknown types."""
     try:
         if isinstance(message, bytes):
             message = message.decode("utf-8")
@@ -119,10 +165,16 @@ def decode_event(message: str | bytes) -> Batch | SessionCreated | None:
         session = obj.get("session")
         if not isinstance(session, dict) or not isinstance(session.get("id"), str):
             raise ProtocolError("invalid session metadata")
-        revision = session.get("state_revision")
-        if revision is not None and (type(revision) is not int or not -(2**63) <= revision < 2**63):
-            raise ProtocolError("invalid state revision")
-        return SessionCreated(session["id"], revision, session.get("history") is not None)
+        return SessionCreated(session["id"], _optional_int(session.get("state_revision")),
+                              session.get("history") is not None, _optional_int(session.get("window_index")))
+    if obj["type"] == "session.closed":
+        try:
+            reason = CloseReason(obj.get("reason"))
+        except ValueError:
+            raise ProtocolError("unknown session close reason") from None
+        return SessionClosed(reason, obj.get("frame_token_totals") is not None)
+    if obj["type"] == "error":
+        raise _parse_error(obj.get("error"))
     if obj["type"] != "computer.commands":
         return None
     seq, updates = obj.get("batch_seq"), obj.get("updates")

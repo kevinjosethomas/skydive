@@ -5,7 +5,10 @@ import sys
 import unittest
 from pathlib import Path
 
-from skydive import ActionSpace, Answer, AudioInput, Axis, AxisMode, Client, Move, Operation, ProtocolError, Scroll
+from skydive import (
+    ActionSpace, Answer, AudioInput, Axis, AxisMode, Client, CloseReason, Move,
+    Operation, ProtocolError, RemoteError, Scroll,
+)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
 from media_roundtrip import LocalPeer, Step, tone, trial
@@ -114,6 +117,56 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
             finally:
                 task.cancel()
                 await peer.peer.close()
+
+    async def test_remote_shutdown_while_waiting(self):
+        for failed in (False, True):
+            with self.subTest(failed=failed):
+                peer = LocalPeer()
+                self.addAsyncCleanup(peer.peer.close)
+                source = AudioInput(tone(400))
+                async with asyncio.timeout(8):
+                    async with Client(peer.signal, ActionSpace({"sim.heading": heading}),
+                                      audio=source) as client:
+                        await peer.open.wait()
+                        actions = client.actions()
+                        reader = asyncio.create_task(anext(actions))
+                        await asyncio.sleep(0)
+                        if failed:
+                            peer.channel.send(json.dumps({"type": "error", "error": {
+                                "code": "example", "message": "synthetic",
+                            }}))
+                            with self.assertRaises(RemoteError) as error:
+                                await reader
+                            self.assertEqual(error.exception.code, "example")
+                            self.assertIsNone(client.session_closed)
+                        else:
+                            peer.channel.send(b'{"type":"session.closed","reason":"server_closed"}')
+                            with self.assertRaises(StopAsyncIteration):
+                                await reader
+                            self.assertEqual(client.session_closed.reason, CloseReason.SERVER_CLOSED)
+                        self.assertEqual(client.ignored_events, 0)
+                    self.assertEqual(source.readyState, "ended")
+
+    async def test_terminal_event_during_setup(self):
+        peer = LocalPeer()
+        self.addAsyncCleanup(peer.peer.close)
+
+        async def close_early():
+            await peer.open.wait()
+            peer.channel.send('{"type":"session.closed","reason":"expired"}')
+
+        async with asyncio.timeout(8):
+            sender = asyncio.create_task(close_early())
+            client = Client(peer.signal, ActionSpace({"sim.heading": heading}),
+                            audio=AudioInput(tone(500)), wait_for_session=True)
+            try:
+                with self.assertRaisesRegex(ConnectionError, "expired"):
+                    async with client:
+                        self.fail("unexpectedly opened")
+                self.assertEqual(client.session_closed.reason, CloseReason.EXPIRED)
+                await sender
+            finally:
+                sender.cancel()
 
     async def test_invalid_event_closes_without_reader(self):
         peer = LocalPeer()

@@ -55,11 +55,25 @@ Pass this space to Client. The parsers return axis modes and integers as [inferr
 
 Use `client.events()` to retain the command ID. After receiving an action, a separate task can await `client.wait_cancelled(event.update.command_id)`. The wait completes on a matching cancellation, even if it has already arrived. It leaves the event available to the reader. A missing ready ID raises ValueError unless cancellation is already known. Shutdown without a matching cancellation raises ConnectionError. Cancel the waiting task when simulation work finishes. No callback can undo work already performed. These are SDK behaviors tested with synthetic messages. The desktop's behavior after delivery is unknown.
 
+## Session termination
+
+The default decoder recognizes three session lifecycle messages. The following reactions are SDK policy. The service's recovery and retry rules remain unknown.
+
+| Message | Effect |
+| --- | --- |
+| `session.created` | Expose the session ID, optional state revision, history presence and optional window index on `client.session`. |
+| `session.closed` | Retain the reason and presence of frame totals on `client.session_closed`. Client and server closure end iteration. Expiration or protocol failure raises ConnectionError. Closure during setup always fails setup. |
+| `error` | Raise RemoteError, a ProtocolError subclass. Its `code`, `message`, `client_event_id` and `error_type` attributes are peer input. The default exception text omits those values. |
+
+A close or error wakes pending readers, drops queued proposals and ends transmission. The caller must stop any running simulator task. A close does not count as a command cancellation. A transport disconnect without a close message leaves `session_closed` unset. The decoder checks known close reason strings and rejects malformed error fields. It retains only presence for history and token totals, without validating their internal structure.
+
 ## Desktop evidence
 
-Read-only analysis of [build 26.1213.1002518](connection-log.md) found two additional relationships.
+Read-only analysis of [build 26.1213.1002518](connection-log.md) identified these relationships.
 
-- **Session creation.** The event decoder compares the type with `session.created`, opens the nested `session` container and reads a string `id`, optional integer `state_revision` and optional HistorySession under `history`. The SDK retains presence only for history. The evidence supports a decoder path. It does not prove that this is the first event on the channel.
+- **Session creation.** The event decoder compares the type with `session.created`, opens the nested `session` container and reads a string `id`, optional integer `state_revision` and optional HistorySession under `history`. The next optional integer read selects `window_index` in the same nested container. The SDK retains presence only for history. The evidence supports a decoder path. It does not prove that this is the first event on the channel.
+- **Closure.** A comparison reuses the `session.` prefix from creation with the suffix `closed`. The branch reads a required CloseReason under `reason` and an optional FrameTokenTotals under `frame_token_totals`. The four selector results in reflected case order are `client_closed`, `expired`, `protocol_error` and `server_closed`.
+- **Peer error.** The top-level `error` discriminator selects a nested `error` container. Inside it the decoder reads an optional string `client_event_id`, required strings `code` and `message`, and an optional string `type`. This last value is distinct from the outer event discriminator.
 - **Command extensions.** One bootstrap construction path pairs `command_extensions` with a static array of two Swift strings, `confirm` and `hangup`. The metadata for the value resolves to an array of strings. In all [five redacted offers](../catalog/negotiations.json) the corresponding field had two sampled string elements. The logger caps samples at two. The traces cannot verify the actual values, full length or support for arbitrary new verbs. The [nested command decoder](inbound-decoder.md) separately checks a fixed set of 33 command kinds.
 
 No provider authentication flow for this client, signed test entitlement, original Skydive action messages or custom-action negotiation contract was verified. The observed HTTP response shape alone does not provide those. There is no fallback to another provider.
@@ -77,7 +91,7 @@ uv pip install --python .venv-webrtc/bin/python dist/headless/*.whl numpy jsonsc
 .venv-webrtc/bin/python examples/media_roundtrip.py
 ```
 
-The opt-in integration suite opens two local WebRTC peers. It checks transport statistics, decoded signal content, both channel negotiation modes, both message kinds, custom action acknowledgment, malformed-event shutdown, the optional session gate and cancellation after delivery. The interruption test sends a mixed-mode move, cancels an unrelated ID, delivers a scroll and cancels the original move. Only the last update releases the waiting task. A peer that never accepts the client's requested action names is covered separately by a unit test.
+The opt-in integration suite opens two local WebRTC peers. It checks transport statistics, decoded signal content, both channel negotiation modes, both message kinds, custom action acknowledgment, malformed-event shutdown, the optional session gate and cancellation after delivery. The interruption test sends a mixed-mode move, cancels an unrelated ID, delivers a scroll and cancels the original move. Only the last update releases the waiting task. Additional tests cover expiry before the session gate, a waiting reader receiving a closure or an error, and cleanup of media sources. A peer that never accepts the client's requested action names is covered separately by a unit test.
 
 | Bright half | Input tone | Detected peak | Returned direction |
 | --- | ---: | ---: | --- |

@@ -10,7 +10,8 @@ from typing import Generic, TypeVar
 from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription, MediaStreamTrack
 from aiortc.mediastreams import MediaStreamError
 
-from .actions import ActionSpace, Batch, Event, Operation, ProtocolError, SessionCreated, decode_event
+from .actions import (ActionSpace, Batch, CloseReason, Event, Operation, ProtocolError,
+                      SessionClosed, SessionCreated, decode_event)
 
 T = TypeVar("T")
 
@@ -30,7 +31,7 @@ class Answer:
 
 
 Signaler = Callable[[Offer], Awaitable[Answer]]
-Decoder = Callable[[str | bytes], Batch | SessionCreated | None]
+Decoder = Callable[[str | bytes], Batch | SessionCreated | SessionClosed | None]
 
 
 class _Sender(MediaStreamTrack):
@@ -81,6 +82,7 @@ class Client(Generic[T]):
         self._created = asyncio.Event()
         self._wait_for_session = wait_for_session
         self.session: SessionCreated | None = None
+        self.session_closed: SessionClosed | None = None
         self.channel_opened_at: float | None = None
         self.session_created_at: float | None = None
         self._error: Exception | None = None
@@ -172,6 +174,13 @@ class Client(Generic[T]):
             batch = self._decoder(message)
             if batch is None:
                 self.ignored_events += 1
+                return
+            if isinstance(batch, SessionClosed):
+                self.session_closed = batch
+                if batch.reason in (CloseReason.PROTOCOL_ERROR, CloseReason.EXPIRED):
+                    self._fail(ConnectionError(f"session ended ({batch.reason.value})"))
+                else:
+                    self._begin_shutdown()
                 return
             if isinstance(batch, SessionCreated):
                 if self.session is not None:

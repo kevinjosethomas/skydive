@@ -63,6 +63,8 @@ The [Python SDK](docs/headless.md) sends audio and video from your own sources, 
 
 **2026-12-14** · Traced [movement coordinates](docs/inbound-decoder.md#movement-and-scroll), tested cancellation after action delivery and checked [ChatGPT plan authorization](docs/public-transport.md#chatgpt-plan-authorization).
 
+**2026-12-14** · Mapped [session closure and peer errors](docs/headless.md#session-termination) and tested shutdown during WebRTC setup and streaming.
+
 ## Check the catalog
 
 After installing the test dependencies above, run `.venv-webrtc/bin/python -m unittest discover -s tests -v` with Python 3.11 or later. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.

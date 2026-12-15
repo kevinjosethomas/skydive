@@ -1,10 +1,15 @@
 """Headless WebRTC media transport and typed actions for simulations."""
-from .actions import ActionSpace, Batch, Event, Operation, ProtocolError, SessionCreated, Update, decode_batch, decode_event
+from .actions import (
+    ActionSpace, Batch, CloseReason, Event, Operation, ProtocolError, RemoteError,
+    SessionClosed, SessionCreated, Update, decode_batch, decode_event,
+)
 from .client import Answer, Client, Offer, Signaler
 from .coordinates import Axis, AxisMode, Move, Scroll
 from .media import AudioInput, VideoInput
 
 __all__ = [
-    "ActionSpace", "Answer", "AudioInput", "Axis", "AxisMode", "Batch", "Client", "Event", "Move", "Offer",
-    "Operation", "ProtocolError", "Scroll", "SessionCreated", "Signaler", "Update", "VideoInput", "decode_batch", "decode_event",
+    "ActionSpace", "Answer", "AudioInput", "Axis", "AxisMode", "Batch", "Client",
+    "CloseReason", "Event", "Move", "Offer", "Operation", "ProtocolError",
+    "RemoteError", "Scroll", "SessionClosed", "SessionCreated", "Signaler", "Update",
+    "VideoInput", "decode_batch", "decode_event",
 ]
