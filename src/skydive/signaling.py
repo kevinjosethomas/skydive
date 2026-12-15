@@ -40,6 +40,8 @@ class SessionSignaler:
             raise ProtocolError("this session format cannot confirm native actions")
         transport: dict[str, object] = {"type": "webrtc", "sdp": offer.sdp}
         if offer.channel_id is not None:
+            if type(offer.channel_id) is not int or not 0 <= offer.channel_id < 65535:
+                raise ProtocolError("invalid negotiated channel id")
             transport["dcid"] = offer.channel_id
         if self._instant is not None:
             transport["instant_connect"] = self._instant

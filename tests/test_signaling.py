@@ -37,6 +37,26 @@ class NegotiationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(answer.sdp, "synthetic-remote-sdp")
                 self.assertNotIn("synthetic", repr(answer))
 
+    async def test_numeric_channel_zero_and_optional_flag(self):
+        for flag in (True, None):
+            exchange = AsyncMock(return_value=(201, json.dumps(ANSWER).encode()))
+            await SessionSignaler(exchange, {}, instant_connect=flag)(OFFER)
+            body = json.loads(exchange.await_args.args[0])
+            transport = body["transport"]
+            self.assertIs(type(transport["dcid"]), int)
+            self.assertEqual(transport["dcid"], 0)
+            if flag is None:
+                self.assertNotIn("instant_connect", transport)
+            else:
+                self.assertIs(transport["instant_connect"], True)
+
+    async def test_invalid_channel_id_never_reaches_exchange(self):
+        exchange = AsyncMock()
+        for value in ("0", False, 0.0, -1, 65535):
+            with self.subTest(value=value), self.assertRaises(ProtocolError):
+                await SessionSignaler(exchange, {})(Offer("synthetic", "", value, ()))
+        exchange.assert_not_awaited()
+
     async def test_in_band_and_unsupported_actions(self):
         exchange = AsyncMock(return_value=(201, json.dumps(ANSWER).encode()))
         signal = SessionSignaler(exchange, {})

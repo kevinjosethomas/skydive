@@ -12,19 +12,31 @@ from av import AudioFrame, VideoFrame
 
 
 class MediaProfile(StrEnum):
-    """Desktop offer inferred from the installed build, or the original generic sender."""
+    """Desktop offer based on saved negotiation samples, or the original generic sender."""
 
     DESKTOP = "desktop"
     SEND_ONLY = "sendonly"
 
 
 def desktop_codecs(kind: str):
-    """Use capabilities from this aiortc build, including its H.264 variants."""
+    """Select the desktop codec subset without relabeling encoder capabilities."""
     primary = {"audio": "audio/opus", "video": "video/h264"}[kind]
-    allowed = {primary} if kind == "audio" else {primary, "video/rtx"}
-    codecs = [c for c in RTCRtpSender.getCapabilities(kind).codecs if c.mimeType.lower() in allowed]
+    codecs = []
+    for codec in RTCRtpSender.getCapabilities(kind).codecs:
+        mime = codec.mimeType.lower()
+        if kind == "video" and mime == "video/rtx":
+            codecs.append(codec)
+        elif mime == primary:
+            if kind == "video":
+                params = codec.parameters
+                if (str(params.get("profile-level-id", "")).lower() != "42e01f"
+                        or str(params.get("packetization-mode")) != "1"
+                        or str(params.get("level-asymmetry-allowed")) != "1"):
+                    continue
+            codecs.append(codec)
     if not any(c.mimeType.lower() == primary for c in codecs):
-        raise RuntimeError(f"desktop media profile requires {primary}")
+        detail = " 42e01f with packetization mode 1 and level asymmetry" if kind == "video" else ""
+        raise RuntimeError(f"desktop media profile requires {primary}{detail}")
     return codecs
 
 

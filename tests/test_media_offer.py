@@ -1,5 +1,6 @@
 """Inspect synthetic local offers. No endpoint, session credentials or SDP output."""
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from aiortc import RTCBundlePolicy, RTCConfiguration, RTCIceGatherer
@@ -51,9 +52,15 @@ class OfferTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(video.msid, "skydive screen")
         self.assertEqual([c.mimeType.lower() for c in audio.rtp.codecs], ["audio/opus"])
         self.assertEqual({c.mimeType.lower() for c in video.rtp.codecs}, {"video/h264", "video/rtx"})
-        h264 = {c.payloadType for c in video.rtp.codecs if c.mimeType.lower() == "video/h264"}
-        self.assertTrue(all(c.parameters["apt"] in h264 for c in video.rtp.codecs
-                            if c.mimeType.lower() == "video/rtx"))
+        h264, rtx = video.rtp.codecs
+        self.assertEqual(h264.mimeType.lower(), "video/h264")
+        self.assertEqual(h264.parameters["profile-level-id"].lower(), "42e01f")
+        self.assertEqual(h264.parameters["packetization-mode"], "1")
+        self.assertEqual(h264.parameters["level-asymmetry-allowed"], "1")
+        self.assertEqual(rtx.parameters["apt"], h264.payloadType)
+        self.assertEqual([m.rtp.muxId for m in sdp.media], ["0", "1", "2"])
+        self.assertTrue(any(g.semantic == "BUNDLE" and g.items == ["0", "1", "2"] for g in sdp.group))
+        self.assertEqual(data.sctp_port, 5000)
         self.assertEqual(transports, 1)
         self.assertEqual(data.fmt, ["webrtc-datachannel"])
 
@@ -69,6 +76,18 @@ class OfferTests(unittest.IsolatedAsyncioTestCase):
         _, transports = await capture_offer(configuration=config)
         self.assertEqual(config.bundlePolicy, RTCBundlePolicy.MAX_COMPAT)
         self.assertEqual(transports, 3)
+
+    def test_missing_desktop_h264_variant(self):
+        params = {"profile-level-id": "42e01f", "packetization-mode": "1", "level-asymmetry-allowed": "1"}
+        for name, wrong in (("profile-level-id", "42001f"), ("packetization-mode", "0"),
+                            ("level-asymmetry-allowed", "0")):
+            with self.subTest(field=name), patch("skydive.media.RTCRtpSender.getCapabilities") as caps:
+                caps.return_value.codecs = [
+                    SimpleNamespace(mimeType="video/H264", parameters={**params, name: wrong}),
+                    SimpleNamespace(mimeType="video/rtx", parameters={}),
+                ]
+                with self.assertRaisesRegex(RuntimeError, "42e01f"):
+                    desktop_codecs("video")
 
     def test_no_silent_fallback(self):
         with patch("skydive.media.RTCRtpSender.getCapabilities") as caps:

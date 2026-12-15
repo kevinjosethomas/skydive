@@ -81,6 +81,8 @@ The [Python SDK](docs/headless.md) sends audio and video from your own sources, 
 
 **2026-12-14** · Verified [native video decoding, interruption and action results](docs/media-negotiation.md#native-video-and-action-round-trip) with synthetic scenes and a local public WebRTC peer.
 
+**2026-12-14** · Checked [three desktop offers and a saved answer](docs/media-negotiation.md#saved-desktop-offers-and-answer) offline. The SDK now selects the observed H.264 variant. Four comparison categories still differ.
+
 ## Check the catalog
 
 After installing the test dependencies above, run `.venv-webrtc/bin/python -m unittest discover -s tests -v` with Python 3.11 or later. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.

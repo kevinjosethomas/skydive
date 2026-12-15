@@ -8,11 +8,37 @@ The installed Python wheel and a standalone native WebRTC peer accepted each oth
 
 **Documented** · The WebRTC [configuration](https://webrtc.googlesource.com/src/+/refs/heads/main/sdk/objc/api/peerconnection/RTCConfiguration.h) and [transceiver](https://webrtc.googlesource.com/src/+/refs/heads/main/sdk/objc/api/peerconnection/RTCRtpTransceiver.h) headers give these enum values. The [native test](../tests/native_offer.m) checks them at compile time against the downloaded framework.
 
-**Inferred** · This path suggests Unified Plan, maximum bundling and bidirectional media with the preferences above. A different path or build may choose other settings. No original desktop SDP, negotiated codec list or actual stream was available for comparison. The [HTTP observations](observations.md) preserve the shape of signaling messages.
+**Inferred** · This path suggests Unified Plan, maximum bundling and bidirectional media with the preferences above. A different path or build may choose other settings. The initial [HTTP observations](observations.md) preserved message shapes. Later, three separate offer bodies and a saved answer became available for offline comparison.
+
+## Saved desktop offers and answer
+
+**Observed, 2026-12-14.** Three user-supplied desktop negotiation requests contain a numeric channel ID of zero. A prose summary described a string. Parsing the JSON establishes the numeric type in all three samples. Two requests have a true instant-connect flag and one omits it. The two command extensions match the earlier static finding. The companion offer file matches the SDP in the third request after normalizing line endings. The standalone answer matches the saved HTTP 201 body by the same check. Those duplicate files do not add independent observations. The saved answer lacks evidence tying it uniquely to one of the requests.
+
+The SDK's [offline comparison](../tests/compare_saved_negotiation.py) used a fresh candidate-free Python offer and a synthetic session. The exchange callback compared the transport fields against each sample and passed the stored response body to the SDK's signaling parser with status 201. The parser returned the stored session identifier and SDP unchanged. The SDP parser read all three sections. The checker never set a remote description, connected to an address in the answer or submitted a request to a server.
+
+| Selected properties | Desktop evidence | Installed Python wheel |
+| --- | --- | --- |
+| Top-level transport fields apart from SDP | Integer channel zero and both flag variants | Match with corresponding flag argument |
+| Streams, media IDs and BUNDLE | Audio and screen in one stream, sections 0, 1 and 2 bundled | Match |
+| Offered directions | Both media tracks send and receive | Match |
+| Audio and video | Opus, H.264 profile-level-id 42e01f only, matching RTX | Match after removing the extra 42001f variant |
+| Data | SCTP port 5000, offered maximum message size 262144 | Match |
+| Payload type numbers | Dynamic audio and video assignments | Different assignments, same RTX association |
+| Opus format parameters | Minimum packet time and in-band FEC advertised | Absent |
+| RTP extensions | Four audio and eleven video in the standalone offer | Two each |
+| Feedback | Includes transport-wide feedback | Smaller set |
+
+The saved answer advertises ICE-lite, bidirectional audio and receive-only video from the server's perspective. It includes Opus, H.264 42e01f and RTX. The actual stream, receipt order, session announcement and action messages remain unobserved. A matching answer parser cannot establish that the service will accept a fresh offer. No codec capability was added by rewriting an unsupported SDP declaration.
+
+To repeat locally with authorized files, install the wheel and run the command below. The checker accepts JSON bodies, prints only category names and returns 1 on any selected difference. All three comparisons reported `payload_numbers`, `opus_parameters`, `extensions` and `feedback`. A zero exit status would cover only the selected properties. Authentication, session contents, candidates, byte order and full SDP equality remain outside this check.
+
+```sh
+.venv-webrtc/bin/python tests/compare_saved_negotiation.py /private/path/answer.json /private/path/offer-*.json
+```
 
 ## SDK behavior
 
-The default `MediaProfile.DESKTOP` offers the supplied tracks in audio then video order. It requires Opus for audio and H.264 for video, retaining RTX when available. Missing primary capabilities fail setup before signaling. The SDK sets track IDs on its wrappers. Since aiortc has no public setter for stream IDs, the SDK names the stream in the locally generated media-level MSID lines before setting the local description. It checks that each supplied track was named once. Remote descriptions pass through unchanged.
+The default `MediaProfile.DESKTOP` offers the supplied tracks in audio then video order. It requires Opus for audio and H.264 profile-level-id 42e01f with packetization mode 1 and level asymmetry for video, retaining RTX when available. Missing primary capabilities fail setup before signaling. The SDK sets track IDs on its wrappers. Since aiortc has no public setter for stream IDs, the SDK names the stream in the locally generated media-level MSID lines before setting the local description. It checks that each supplied track was named once. Remote descriptions pass through unchanged.
 
 A caller-provided RTCConfiguration takes precedence over maximum bundling. The [aiortc changelog](https://aiortc.readthedocs.io/en/latest/changelog.html) dates bundle policy configuration to 1.12. Tests count actual transports for both senders and SCTP. Shared ICE usernames alone were insufficient to distinguish one transport from three.
 
@@ -30,8 +56,8 @@ The [comparison](../tests/compare_native_offer.py) runs the Python client's own 
 | Track identifiers | skydive audio, skydive screen | Same | No sending tracks |
 | Audio | Opus | Opus | Opus |
 | Video | H.264 with RTX | Same | Same |
-| H.264 profile-level-id, run A | 42001f, 42e01f | 640c32, 42e032 | 42e032 |
-| H.264 profile-level-id, run B | 42001f, 42e01f | 640c34, 42e034 | 42e034 |
+| H.264 profile-level-id, run A | 42e01f | 640c32, 42e032 | 42e032 |
+| H.264 profile-level-id, run B | 42e01f | 640c34, 42e034 | 42e034 |
 | Packetization mode | 1 | 1 | 1 |
 | Data | SCTP port 5000 | Same | Same |
 
