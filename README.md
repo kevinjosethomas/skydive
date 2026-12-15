@@ -9,6 +9,7 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 | What can the connection log actually show? | [Controller, data flow and serialization evidence](docs/connection-log.md) |
 | What did the earlier network capture establish? | [Observations and limitations](docs/observations.md) |
 | What types and names did the client retain? | [Event model](docs/event-model.md) · [Type catalog](catalog/types.json) · [Candidate mappings](catalog/evidence.json) |
+| How are the types encoded or decoded? | [Serialization analysis](docs/serialization.md) · [Protocol conformances](catalog/coding.json) |
 | What would prove client compatibility? | [Validation plan](docs/validation.md) |
 
 ## Evidence rules
@@ -23,6 +24,8 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 **2026-12-14** · Established a baseline for build 26.1213.1002518. Identified the distinction between the app's log presentation, the transceiver's event bytes and its decoded command objects. Corrected the app event count from 18 to 17.
 
 **2026-12-14** · Resolved the command tuple, optional fields and diagnostic types. Recorded 68 selected type records and ten candidate event mappings. No data channel sample was available to test these mappings.
+
+**2026-12-14** · Compared 53 transceiver types with Swift conformance records. The command model and its coding keys have zero property names in common. Added an offline comparison with a build mismatch check.
 
 ## Check the catalog
 

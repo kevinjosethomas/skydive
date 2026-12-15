@@ -1,0 +1,314 @@
+{
+  "build": "26.1213.1002518",
+  "scope": "Selected positive conformances on catalogued SkydiveTransceiver types only. An empty list means no match within the selection.",
+  "checked": [
+    "CodingKey",
+    "Decodable",
+    "Encodable",
+    "RawRepresentable",
+    "TelemetryPayload",
+    "TransceiverBootstrap"
+  ],
+  "types": {
+    "SkydiveTransceiver.TaskStateCheckpoint": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.HistorySession": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.HistoryAttachment": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.HistoryAttachment.MediaType": {
+      "found": [
+        "Decodable",
+        "Encodable",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.HistoryItem": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.HistoryItem.Kind": {
+      "found": [
+        "Decodable",
+        "Encodable",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.HistoryAttachmentRequest": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.HistoryAttachmentUnavailable": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.HistoryAttachmentChunk": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.HistoryPageRequest": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.HistoryEvent": {
+      "found": [
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppBootstrap": {
+      "found": [
+        "Encodable",
+        "TransceiverBootstrap"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppBootstrap.Answer": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppBootstrap.Answer.Session": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppBootstrap.Answer.Transport": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.SafetyOutcome": {
+      "found": [
+        "Decodable",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.CloseReason": {
+      "found": [
+        "Decodable",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.FrameTokenTotals": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.FrameTelemetry": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.FrameTelemetry.Metrics": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Update": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Update.Operation": {
+      "found": [
+        "Decodable",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Placement": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Ink": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Command": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Command.Kind": {
+      "found": [
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.RejectedReply": {
+      "found": []
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Style": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Point": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Style.CodingKeys": {
+      "found": [
+        "CodingKey",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Command.Keys": {
+      "found": [
+        "CodingKey",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Update.Keys": {
+      "found": [
+        "CodingKey",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Keys": {
+      "found": [
+        "CodingKey",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.HistoryDeferredTasks": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.HistoryDeferredFiles": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.TaskStateSnapshot": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.TaskStateTask": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.TaskStateTask.Source": {
+      "found": [
+        "Decodable",
+        "Encodable",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.TaskStateTask.State": {
+      "found": [
+        "Decodable",
+        "Encodable",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.TaskStateFile": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.TaskStateMutation": {
+      "found": [
+        "Decodable",
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.TaskStateMutationChunk": {
+      "found": [
+        "Decodable"
+      ]
+    },
+    "SkydiveTransceiver.TransceiverClientError": {
+      "found": [
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.CommandCompletionTiming": {
+      "found": []
+    },
+    "SkydiveTransceiver.TransceiverPeer.Event": {
+      "found": []
+    },
+    "SkydiveTransceiver.TelemetryRecord": {
+      "found": [
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.StartupTiming": {
+      "found": [
+        "Encodable",
+        "TelemetryPayload"
+      ]
+    },
+    "SkydiveTransceiver.TelemetryRecord.Kind": {
+      "found": [
+        "Encodable",
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    },
+    "SkydiveTransceiver.TelemetryReport": {
+      "found": [
+        "Encodable"
+      ]
+    },
+    "SkydiveTransceiver.TransceiverPeer.Statistics": {
+      "found": []
+    },
+    "SkydiveTransceiver.TransceiverPeer.AppLogEvent": {
+      "found": []
+    },
+    "SkydiveTransceiver.TransceiverPeer.AppLogEvent.Rejection": {
+      "found": [
+        "RawRepresentable"
+      ],
+      "rawValue": "String"
+    }
+  }
+}
