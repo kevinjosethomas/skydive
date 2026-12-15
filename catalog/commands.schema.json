@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Partial inbound computer.commands shape, build 26.1213.1002518",
+  "description": "Inferred JSON projection of a static Swift decoder. Unknown fields and opaque payloads are allowed. This does not establish wire framing or permission to execute an action.",
+  "type": "object",
+  "required": ["type", "batch_seq", "updates"],
+  "properties": {
+    "type": {"const": "computer.commands"},
+    "batch_seq": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "updates": {"type": "array", "items": {"$ref": "#/$defs/update"}}
+  },
+  "$defs": {
+    "update": {
+      "type": "object",
+      "required": ["op", "command_id"],
+      "properties": {
+        "op": {"enum": ["begin", "delta", "ready", "cancelled"]},
+        "command_id": {"type": "string"},
+        "input_video_capture_ntp_ms": {
+          "description": "Expected Int64 shape. The desktop path can discard decoding failures and nonpositive values.",
+          "type": ["integer", "null"],
+          "minimum": -9223372036854775808,
+          "maximum": 9223372036854775807
+        },
+        "command_type": {"type": ["string", "null"]},
+        "field": {"type": ["string", "null"]},
+        "command": {"description": "Opaque nested Command. No per-kind validation."},
+        "preview": {"description": "Ink or Placement depending on the selected branch."},
+        "append": {"description": "Only the text and points branches are constrained."}
+      },
+      "allOf": [
+        {
+          "if": {"required": ["field"], "properties": {"field": {"const": "text"}}},
+          "then": {"properties": {"append": {"type": ["string", "null"]}}}
+        },
+        {
+          "if": {"required": ["field"], "properties": {"field": {"const": "points"}}},
+          "then": {"required": ["append"], "properties": {"append": {"type": "array", "items": {"type": "string"}}}}
+        }
+      ]
+    }
+  }
+}

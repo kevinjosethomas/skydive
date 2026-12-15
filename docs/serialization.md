@@ -2,6 +2,8 @@
 
 **Best-supported conclusion.** A Skydive v1 inbound path appears to decode JSON into typed Swift events. The transceiver also has a byte-oriented diagnostics path. No evidence identifies the raw view as a lossless copy of either direction. An equivalent client would need both outbound and inbound contracts.
 
+A [subsequent selector and decoder analysis](inbound-decoder.md) resolves the key spellings and traces the inbound command batch. The comparisons below use only local Swift identifiers.
+
 ## Independent check on the types
 
 For the [same pinned image](connection-log.md), the second pass compared the Swift protocol conformance records with the associated-type descriptors. Selected Swift protocol identities were checked with the Xcode demangler. The resulting [matrix](../catalog/coding.json) is limited to 53 fully qualified transceiver types previously listed in the [catalog](../catalog/types.json). It excludes unqualified private types and unrelated modules.

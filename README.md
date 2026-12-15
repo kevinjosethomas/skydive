@@ -6,6 +6,7 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 
 | Question | Research |
 | --- | --- |
+| What does the desktop decoder read? | [Inbound command batches](docs/inbound-decoder.md) · [Partial JSON Schema](catalog/commands.schema.json) · [Static name mappings](catalog/decoder-names.json) |
 | Is the Connection Log visible? | [Menu and settings checks](docs/log-access.md) |
 | Does the Codex CLI supply the missing schema? | [Standard and experimental app server check](docs/app-server.md) |
 | Do public Live or Realtime schemas match? | [WebRTC setup and event comparison](docs/public-transport.md) |
@@ -42,6 +43,8 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 
 **2026-12-14** · The [third negotiation](docs/observations.md#third-successful-negotiation) repeated the second filtered request shape. Key order differed in 13 of 15 multi-key objects.
 
+**2026-12-14** · Recovered 106 string mappings from the compiled selectors and traced the command batch decoder. Published a partial offline schema.
+
 ## Check the catalog
 
-Run `python3 -m unittest discover -s tests -v` with Python 3.10 or later. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.
+Run `python3 -m unittest discover -s tests -v` with Python 3.10 or later. Install `jsonschema==4.26.0` to include the two optional synthetic schema tests. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.

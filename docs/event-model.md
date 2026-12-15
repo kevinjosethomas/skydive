@@ -11,7 +11,7 @@ Compared all 68 record names and ordered case or field lists against the pinned 
 ## What changed since the initial investigation
 
 - There are **17** reflected app event cases, including **one** case for commands. The previous count of 18 was an arithmetic error.
-- The commands variant carries an unsigned 64-bit integer and a list of updates. The integer is unlabeled. A separate session property named `nextBatch`, an expected-batch diagnostic and the literal `batch_seq` make sequencing a strong hypothesis. Initial value, gaps, ordering rules, and retries remain unknown.
+- The commands variant carries an unsigned 64-bit integer and a list of updates. The tuple alone leaves the integer unlabeled. [Later decoder evidence](inbound-decoder.md) links it to `batch_seq`. A separate session property named `nextBatch`, an expected-batch diagnostic and the literal `batch_seq` make sequencing a strong hypothesis. Initial value, gaps, ordering rules, and retries remain unknown.
 - Each update has three nonoptional stored properties. Six properties are optional in memory. A custom decoder could calculate a property or supply defaults.
 - The log entry field `bytes` is an optional integer. `textBytes` is Foundation Data. Neither the name nor the type identifies which bytes, if any, were preserved from transport.
 
