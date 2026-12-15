@@ -10,7 +10,7 @@ from typing import Generic, TypeVar
 from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription, MediaStreamTrack
 from aiortc.mediastreams import MediaStreamError
 
-from .actions import (ActionSpace, Batch, CloseReason, Event, Operation, ProtocolError,
+from .actions import (ActionSpace, Batch, CloseReason, Event, InputAccepted, Operation, ProtocolError,
                       SessionClosed, SessionCreated, decode_event)
 from .outbound import Outbound, command_result, typed_input
 
@@ -32,7 +32,7 @@ class Answer:
 
 
 Signaler = Callable[[Offer], Awaitable[Answer]]
-Decoder = Callable[[str | bytes], Batch | SessionCreated | SessionClosed | None]
+Decoder = Callable[[str | bytes], Batch | SessionCreated | SessionClosed | InputAccepted | None]
 
 
 class _Sender(MediaStreamTrack):
@@ -94,6 +94,7 @@ class Client(Generic[T]):
         self._interrupts: dict[str, asyncio.Event] = {}
         self._ready: set[str] = set()
         self._pending_results: set[str] = set()
+        self._receipts: dict[str, asyncio.Future[InputAccepted | None]] = {}
         self.ignored_events = 0
         self.connected_at: float | None = None
 
@@ -158,6 +159,10 @@ class Client(Generic[T]):
             for interrupt in self._interrupts.values():
                 interrupt.set()
             self._interrupts.clear()
+            for waiter in self._receipts.values():
+                if not waiter.done():
+                    waiter.set_result(None)
+            self._receipts.clear()
             self._discard()
             self._shutdown = asyncio.create_task(self._finish_shutdown())
 
@@ -176,6 +181,13 @@ class Client(Generic[T]):
             batch = self._decoder(message)
             if batch is None:
                 self.ignored_events += 1
+                return
+            if isinstance(batch, InputAccepted):
+                waiter = self._receipts.get(batch.client_event_id)
+                if waiter is None or waiter.done():
+                    self.ignored_events += 1
+                else:
+                    waiter.set_result(batch)
                 return
             if isinstance(batch, SessionClosed):
                 self.session_closed = batch
@@ -267,6 +279,28 @@ class Client(Generic[T]):
     def send_text(self, text: str, *, submission_id: str | None = None) -> str:
         """Queue typed input. The returned event ID does not imply peer acceptance."""
         return self._send(typed_input(text, submission_id=submission_id))
+
+    async def send_text_and_wait(self, text: str, *, submission_id: str | None = None,
+                                 timeout: float | None = None) -> InputAccepted:
+        """Wait for the transport receipt. Timeout does not retract the original input."""
+        deadline = self._timeout if timeout is None else timeout
+        if deadline <= 0:
+            raise ValueError("timeout must be positive")
+        if len(self._receipts) >= self._queue.maxsize:
+            raise BufferError("too many pending input receipts")
+        event = typed_input(text, submission_id=submission_id)
+        waiter = self._receipts[event.event_id] = asyncio.get_running_loop().create_future()
+        try:
+            self._send(event)
+            async with asyncio.timeout(deadline):
+                receipt = await waiter
+            if receipt is None:
+                if self._error is not None:
+                    raise self._error
+                raise ConnectionError("session closed before input receipt")
+            return receipt
+        finally:
+            self._receipts.pop(event.event_id, None)
 
     def send_result(self, command_id: str, status: str, *, code: str | None = None,
                     timestamp: float | None = None) -> str:

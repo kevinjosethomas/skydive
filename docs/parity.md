@@ -12,6 +12,15 @@
 | Timing | Names of timing stages only | Compare setup, first response and first visible action p50/p95 on matched trials with failures and timeouts reported. Agree tolerances before measuring. |
 | Control and review | Desktop UI and public product descriptions | Interruptions take effect, review decisions are honored and no cancelled action reaches the simulator. |
 
+## Current verification boundary
+
+The installed Python wheel has exercised both directions on a controlled peer with [the inferred channel configuration](headless.md#desktop-evidence), including typed input, an [input receipt](outbound.md#input-receipts), commands, simulator results, cancellation and closure. The Foundation check compares one JSON implementation with another on synthetic objects. The proxy retained five HTTP offer and answer shapes. None of these checks produced an independent Skydive application message.
+
+A real-service test needs an authorization path scoped to this client. Using the desktop app does not supply the SDK with independent authentication. No such signaling adapter is installed in this project. No backend call was made by the SDK in these tests. The two remaining evidence sources serve different purposes.
+
+- An authorized test session would establish whether a standalone offer is accepted and whether the service supports caller-defined actions. A successful SDP exchange alone leaves action support unverified.
+- An original direction-labeled synthetic exchange from an approved export or test peer would establish message boundaries and kinds for comparison. It cannot grant service access.
+
 A client that successfully encodes one example has demonstrated a single example. A client that drives the same simple scene through desktop input has demonstrated behavior. Neither result establishes complete protocol support.
 
 ## Comparing application buffers

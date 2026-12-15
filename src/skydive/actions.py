@@ -28,6 +28,12 @@ class RemoteError(ProtocolError):
         self.error_type = error_type
 
 
+@dataclass(frozen=True, slots=True)
+class InputAccepted:
+    client_event_id: str = field(repr=False)
+    submission_id: str | None = field(default=None, repr=False)
+
+
 class CloseReason(StrEnum):
     CLIENT_CLOSED = "client_closed"
     EXPIRED = "expired"
@@ -151,7 +157,7 @@ def _parse_error(data: object) -> RemoteError:
     return RemoteError(code, message, event_id, kind)
 
 
-def decode_event(message: str | bytes) -> Batch | SessionCreated | SessionClosed | None:
+def decode_event(message: str | bytes) -> Batch | SessionCreated | SessionClosed | InputAccepted | None:
     """Decode known events, raise RemoteError for peer errors and ignore unknown types."""
     try:
         if isinstance(message, bytes):
@@ -161,6 +167,13 @@ def decode_event(message: str | bytes) -> Batch | SessionCreated | SessionClosed
         raise ProtocolError("invalid UTF-8 JSON event") from None
     if not isinstance(obj, dict) or not isinstance(obj.get("type"), str):
         raise ProtocolError("missing event type")
+    if obj["type"] == "input.accepted":
+        if obj.get("delivery") != "inference_transport":
+            raise ProtocolError("invalid input receipt delivery")
+        event_id, submission_id = obj.get("client_event_id"), obj.get("submission_id")
+        if not isinstance(event_id, str) or (submission_id is not None and not isinstance(submission_id, str)):
+            raise ProtocolError("invalid input receipt identifiers")
+        return InputAccepted(event_id, submission_id)
     if obj["type"] == "session.created":
         session = obj.get("session")
         if not isinstance(session, dict) or not isinstance(session.get("id"), str):

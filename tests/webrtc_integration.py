@@ -66,6 +66,35 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(json.loads(await incoming.get())["event_id"], submitted)
                 self.assertIsNone(peer.channel, "unexpected in-band channel")
 
+    async def test_input_receipt_while_consuming_actions(self):
+        peer = LocalPeer()
+        self.addAsyncCleanup(peer.peer.close)
+        incoming = asyncio.Queue()
+        async with asyncio.timeout(8):
+            async with Client(peer.signal, ActionSpace({"computer.move": Move.parse}),
+                              audio=AudioInput(tone(320))) as client:
+                await peer.open.wait()
+                peer.channel.on("message", incoming.put_nowait)
+                waiter = asyncio.create_task(client.send_text_and_wait("step", submission_id="sim"))
+                event = json.loads(await incoming.get())
+                receipt = {"type": "input.accepted", "delivery": "inference_transport",
+                           "client_event_id": "other", "submission_id": "sim"}
+                peer.channel.send(json.dumps(receipt))
+                peer.channel.send(json.dumps({"type": "computer.commands", "batch_seq": 1,
+                    "updates": [{"op": "ready", "command_id": "step", "command": {
+                        "type": "computer.move", "x": {"relative": 1}, "y": {"relative": 0},
+                    }}]}))
+                actions = client.actions()
+                self.assertEqual((await anext(actions)).x.value, 1)
+                self.assertFalse(waiter.done())
+                receipt["client_event_id"] = event["event_id"]
+                peer.channel.send(json.dumps(receipt))
+                accepted = await waiter
+                self.assertEqual(accepted.client_event_id, event["event_id"])
+                self.assertEqual(accepted.submission_id, "sim")
+                self.assertEqual(client.ignored_events, 1)
+                await actions.aclose()
+
     async def test_typed_input_and_result(self):
         peer = LocalPeer()
         self.addAsyncCleanup(peer.peer.close)

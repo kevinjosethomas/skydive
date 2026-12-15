@@ -35,6 +35,20 @@ For longer operations, observe cancellation in parallel and stop the simulator w
 
 The optional timestamp argument is the **already converted** numeric value. Avoid supplying it without a known clock. The SDK exposes the status as a string because the complete vocabulary is unresolved. The sender does not yet emit output or modifier state. The two methods have no hardcoded destination.
 
+## Input receipts
+
+The pinned decoder compares the top-level type with `input.accepted`, then requires the string `delivery` to equal `inference_transport`. A different value leads to the invalid-receipt branch. It reads `client_event_id` as a required string and `submission_id` as an optional string. These fields are peers of `type`. They are separate from the identically named fields that may occur inside a nested error.
+
+```python
+receipt = await client.send_text_and_wait("Take one step", timeout=2)
+```
+
+This call sends the input once. It registers a waiter before sending and returns the parsed receipt whose `client_event_id` matches the generated `event_id`. Correlation by this field is a working hypothesis. The optional submission ID is retained without assuming that it is echoed. A receipt indicates a peer acknowledgment only. It establishes neither inference completion nor action execution.
+
+The SDK caps outstanding waits at the configured queue limit. It drops unmatched and duplicate receipts, including late ones and those for fire-and-forget sends, and counts them in `ignored_events`. A timeout or task cancellation stops the local wait. Neither retracts the submission. Avoid blind retries. A peer error or session shutdown wakes pending callers. Keep consuming actions separately if handling a busy stream.
+
+A local test peer first echoes the submission ID with a different client event ID, then delivers a move and finally acknowledges the original input. Only the last message resolves the waiter. In particular this is an adversarial ordering test of the SDK. It makes no claim about how the service orders events.
+
 ## Cross-check against Foundation
 
 After [installing the wheel](headless.md#validation), run the following on macOS with Swift available.
@@ -46,6 +60,6 @@ After [installing the wheel](headless.md#validation), run the following on macOS
 
 The [Swift fixture](../tests/foundation_events.swift) independently constructs synthetic dictionaries with fixed IDs. Its values come from the same hypotheses as the Python implementation. It checks Foundation behavior only. It cannot verify Skydive field selection.
 
-One typed event covers Unicode, slash, quotes, backslash, newline and tab. Nineteen result events cover precision, integral doubles, signed zero and exponent notation. For example, Foundation wrote the Double 0.1 as `0.10000000000000001`. The [encoder](../src/skydive/outbound.py) uses 17 significant digits and escapes forward slashes. All 20 cases agreed in decoded values and exact numeric tokens. Re-encoding in Foundation's observed key order matched the 20 reference byte sequences. The original encodings matched byte-for-byte on one case in a source run and three in the installed-wheel run. The number varies with object ordering. No claim covers all strings, numbers or Foundation versions.
+One typed event covers Unicode, slash, quotes, backslash, newline and tab. Nineteen result events cover precision, integral doubles, signed zero and exponent notation. For example, Foundation wrote the Double 0.1 as `0.10000000000000001`. The [encoder](../src/skydive/outbound.py) uses 17 significant digits and escapes forward slashes. All 20 cases agreed in decoded values and exact numeric tokens. Re-encoding in Foundation's observed key order matched the 20 reference byte sequences. The original encodings matched byte-for-byte on one case in a source run and three and zero in two installed-wheel runs. The number varies with object ordering. No claim covers all strings, numbers or Foundation versions.
 
 A separate controlled peer received the typed event as text, returned a movement proposal, and received a result as text with the matching command ID and its own event ID. Tests also cover duplicate, late and cancelled feedback. No independent authorized Skydive application buffers or backend result acknowledgments were available.
