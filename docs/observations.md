@@ -28,3 +28,19 @@ The later 21:29:52 snapshot showed 93 local ready labels and zero HTTP requests 
 OpenAI describes continuous desktop video and audio during voice operation in [Meet Skydive](https://openai.com/index/meet-skydive/). The [system card appendix](https://deploymentsafety.openai.com/gpt-6-1-terra/skydive) identifies GPT-6.1 Terra. A model name in a usage response does not identify the model serving an individual connection.
 
 The [desktop feature guide](https://learn.chatgpt.com/docs/features/skydive) and [app server documentation](https://learn.chatgpt.com/docs/app-server) reviewed on 2026-12-14 did not establish third-party entitlement to a Skydive API, an export contract or support for custom capabilities. Treat the observed endpoints as historical evidence only.
+
+## Second successful negotiation
+
+The restarted trace initially showed no HTTP requests. At 21:40:54 Toronto time it recorded another successful session creation. Through 21:50:06 that run had eight HTTPS requests, eight responses and no WebSocket upgrade. Across the two snapshots this brings the observed count to 113 HTTP requests and two successful negotiations. This is a historical cutoff.
+
+[Two redacted shape summaries](../catalog/negotiations.json) preserve the differences. The comparison collapses array indices and ignores object key order. It found the following changes in the sampled leaf paths and types.
+
+| Request path | 18:13:03 | 21:40:54 |
+| --- | --- | --- |
+| `transport.instant_connect` | Unseen | Boolean |
+| `session.state_snapshot.deferred_tasks.submission_ids` | Empty array | String elements |
+| `session.state_snapshot.files[].referenced_item_ids` | Unseen in both sampled files | String elements in one sample, unseen in the other |
+
+Both answer shapes were identical after redaction. Both offered WebRTC with dcid and SDP. The first observation cannot establish a required field list. The second does not reveal the Boolean value, its effect on startup, or why it appeared. The input arrays were sampled at most twice per collection. Differences in values, encoding and message boundaries have not been tested.
+
+The new string element evidence agrees with the static types of HistoryDeferredTasks.submissionIDs and TaskStateFile._referencedItemIDs. The transport flag was absent from the selected model catalog. This is a concrete limitation of reconstructing a protocol from reflected metadata alone. None of these three differences identifies a data channel command.

@@ -6,6 +6,7 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 
 | Question | Research |
 | --- | --- |
+| Is the Connection Log visible? | [Menu and settings checks](docs/log-access.md) |
 | What can the connection log actually show? | [Controller, data flow and serialization evidence](docs/connection-log.md) |
 | What did the earlier network capture establish? | [Observations and limitations](docs/observations.md) |
 | What types and names did the client retain? | [Event model](docs/event-model.md) · [Type catalog](catalog/types.json) · [Candidate mappings](catalog/evidence.json) |
@@ -26,6 +27,8 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 **2026-12-14** · Resolved the command tuple, optional fields and diagnostic types. Recorded 68 selected type records and ten candidate event mappings. No data channel sample was available to test these mappings.
 
 **2026-12-14** · Compared 53 transceiver types with Swift conformance records. The command model and its coding keys have zero property names in common. Added an offline comparison with a build mismatch check.
+
+**2026-12-14** · Checked the idle app menus and compared [two successful negotiations](catalog/negotiations.json). The second included an additional Boolean transport field. The raw message view remains unverified.
 
 ## Check the catalog
 

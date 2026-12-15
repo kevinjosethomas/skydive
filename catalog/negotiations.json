@@ -1,0 +1,21 @@
+{
+  "scope": "Redacted shape summaries only. Dates use Toronto local time. A missing observation is not proof of omission on the wire.",
+  "observations": [
+    {
+      "at": "2026-12-14T18:13:03-05:00",
+      "status": 201,
+      "transport": {"dcid": "number", "type": "webrtc", "sdp": "string"},
+      "submissionIdSamples": [],
+      "sampledFiles": [{"seenReferenceItemArray": false}, {"seenReferenceItemArray": false}],
+      "answer": {"session": {"id": "string"}, "transport": {"type": "webrtc", "sdp": "string"}}
+    },
+    {
+      "at": "2026-12-14T21:40:54-05:00",
+      "status": 201,
+      "transport": {"dcid": "number", "type": "webrtc", "instant_connect": "boolean", "sdp": "string"},
+      "submissionIdSamples": ["string", "string"],
+      "sampledFiles": [{"seenReferenceItemArray": true, "elementTypes": ["string", "string"]}, {"seenReferenceItemArray": false}],
+      "answer": {"session": {"id": "string"}, "transport": {"type": "webrtc", "sdp": "string"}}
+    }
+  ]
+}
