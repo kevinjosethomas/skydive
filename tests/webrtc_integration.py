@@ -31,6 +31,41 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
                 action, _, _ = await trial(right, hz, dcid, binary)
                 self.assertEqual(action, expected)
 
+    async def test_typed_input_and_result(self):
+        peer = LocalPeer()
+        self.addAsyncCleanup(peer.peer.close)
+        incoming = asyncio.Queue()
+        async with asyncio.timeout(8):
+            async with Client(peer.signal, ActionSpace({"computer.move": Move.parse}),
+                              audio=AudioInput(tone(550)), channel_id=4) as client:
+                await peer.open.wait()
+                peer.channel.on("message", incoming.put_nowait)
+                submitted = client.send_text("step / 雪", submission_id="sample")
+                raw = await incoming.get()
+                self.assertIsInstance(raw, str)
+                self.assertEqual(json.loads(raw), {
+                    "type": "input.text.append", "event_id": submitted, "text": "step / 雪",
+                    "source": "typed", "submission_id": "sample",
+                })
+                peer.channel.send(json.dumps({"type": "computer.commands", "batch_seq": 1,
+                    "updates": [{"op": "ready", "command_id": "step", "command": {
+                        "type": "computer.move", "x": {"relative": 2}, "y": {"relative": -1},
+                    }}]}))
+                stream = client.events()
+                event = await anext(stream)
+                self.assertEqual((event.action.x.value, event.action.y.value), (2, -1))
+                self.assertTrue(incoming.empty())
+                sent = client.send_result(event.update.command_id, "succeeded", timestamp=12.375)
+                self.assertNotEqual(sent, submitted)
+                feedback = await incoming.get()
+                self.assertIsInstance(feedback, str)
+                self.assertEqual(json.loads(feedback), {
+                    "type": "computer.command.results", "event_id": sent, "results": [
+                        {"command_id": "step", "status": "succeeded", "timestamp": 12.375},
+                    ],
+                })
+                await stream.aclose()
+
     async def test_interruption_after_delivery(self):
         peer = LocalPeer()
         self.addAsyncCleanup(peer.peer.close)
@@ -60,6 +95,8 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(waiter.done())
                 send(3, {"op": "cancelled", "command_id": "move"})
                 await waiter
+                with self.assertRaises(ValueError):
+                    client.send_result("move", "succeeded")
                 self.assertEqual((await anext(events)).update.op, Operation.CANCELLED)
                 await events.aclose()
 

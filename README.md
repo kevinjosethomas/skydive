@@ -18,6 +18,7 @@ The [Python SDK](docs/headless.md) sends audio and video from your own sources, 
 
 | Question | Research |
 | --- | --- |
+| How are typed inputs and command results sent? | [Outbound JSON and WebRTC framing](docs/outbound.md) |
 | What does the desktop decoder read? | [Inbound command batches](docs/inbound-decoder.md) · [Partial JSON Schema](catalog/commands.schema.json) · [Static name mappings](catalog/decoder-names.json) |
 | Is the Connection Log visible? | [Menu and settings checks](docs/log-access.md) |
 | Does the Codex CLI supply the missing schema? | [Standard and experimental app server check](docs/app-server.md) |
@@ -64,6 +65,8 @@ The [Python SDK](docs/headless.md) sends audio and video from your own sources, 
 **2026-12-14** · Traced [movement coordinates](docs/inbound-decoder.md#movement-and-scroll), tested cancellation after action delivery and checked [ChatGPT plan authorization](docs/public-transport.md#chatgpt-plan-authorization).
 
 **2026-12-14** · Mapped [session closure and peer errors](docs/headless.md#session-termination) and tested shutdown during WebRTC setup and streaming.
+
+**2026-12-14** · Traced [outbound JSON and text framing](docs/outbound.md), compared synthetic events with macOS Foundation and tested two-way messaging between local peers.
 
 ## Check the catalog
 

@@ -63,3 +63,7 @@ The complete **filtered** request trees for the second and third samples compare
 ## Fourth and fifth negotiations
 
 Two more HTTP 201 responses at 22:45:04 and 22:51:51 Toronto time on 2026-12-14 matched the previous filtered WebRTC answers. The full retained request trees matched sample three with object order ignored. All five offers included two sampled string elements in `session.computer.command_extensions`. Both the original lengths and the strings themselves are unknown from capture. The [compiled bootstrap](headless.md#desktop-evidence) provides separate evidence for one specific pair. The extra observations supplied no data channel messages.
+
+## Current capture file through 22:52:21
+
+The second local capture file then contained 89 HTTP requests and 89 responses, including the four successful negotiations listed above for this run. No request had a nonempty upgrade field. The per-app capture job was running at the subsequent status check. This is not evidence of continuous coverage. Combined with the earlier completed capture the counts are 194 requests, 193 responses and one error. No new application buffers were available in either filtered record.

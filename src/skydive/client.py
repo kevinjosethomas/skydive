@@ -12,6 +12,7 @@ from aiortc.mediastreams import MediaStreamError
 
 from .actions import (ActionSpace, Batch, CloseReason, Event, Operation, ProtocolError,
                       SessionClosed, SessionCreated, decode_event)
+from .outbound import Outbound, command_result, typed_input
 
 T = TypeVar("T")
 
@@ -92,6 +93,7 @@ class Client(Generic[T]):
         self._cancelled: set[str] = set()
         self._interrupts: dict[str, asyncio.Event] = {}
         self._ready: set[str] = set()
+        self._pending_results: set[str] = set()
         self.ignored_events = 0
         self.connected_at: float | None = None
 
@@ -199,6 +201,7 @@ class Client(Generic[T]):
             for update in batch.updates:
                 if update.op == Operation.CANCELLED:
                     self._cancelled.add(update.command_id)
+                    self._pending_results.discard(update.command_id)
                     interrupt = self._interrupts.pop(update.command_id, None)
                     if interrupt is not None:
                         interrupt.set()
@@ -235,6 +238,8 @@ class Client(Generic[T]):
                 except Exception:
                     self._fail(ProtocolError("action validation failed"))
                     raise self._error from None
+                if action is not None:
+                    self._pending_results.add(update.command_id)
                 yield Event(seq, update, action, received, binary)
         finally:
             self._consuming = False
@@ -247,6 +252,31 @@ class Client(Generic[T]):
                     yield event.action
         finally:
             await stream.aclose()
+
+    def _send(self, event: Outbound) -> str:
+        if self.connected_at is None or self._closed or self._channel.readyState != "open":
+            raise ConnectionError("data channel is not open")
+        size = len(event.text.encode("utf-8"))
+        if size > 65536:
+            raise ValueError("outbound message exceeds local limit")
+        if self._channel.bufferedAmount + size > 1_048_576:
+            raise BufferError("outbound data channel full")
+        self._channel.send(event.text)
+        return event.event_id
+
+    def send_text(self, text: str, *, submission_id: str | None = None) -> str:
+        """Queue typed input. The returned event ID does not imply peer acceptance."""
+        return self._send(typed_input(text, submission_id=submission_id))
+
+    def send_result(self, command_id: str, status: str, *, code: str | None = None,
+                    timestamp: float | None = None) -> str:
+        """Queue one explicit simulator outcome for a delivered, uncancelled action."""
+        if command_id not in self._pending_results:
+            raise ValueError("no pending action for this command ID")
+        event = command_result(command_id, status, code=code, timestamp=timestamp)
+        event_id = self._send(event)
+        self._pending_results.remove(command_id)
+        return event_id
 
     async def wait_cancelled(self, command_id: str) -> None:
         """Watch a ready command without competing with the event consumer.

@@ -2,6 +2,8 @@
 
 **Best-supported conclusion.** A Skydive v1 inbound path appears to decode JSON into typed Swift events. The transceiver also has a byte-oriented diagnostics path. No evidence identifies the raw view as a lossless copy of either direction. An equivalent client would need both outbound and inbound contracts.
 
+A later [outbound analysis](outbound.md) links two constructors to a JSON writer and text send on one connection path.
+
 A [subsequent selector and decoder analysis](inbound-decoder.md) resolves the key spellings and traces the inbound command batch. The comparisons below use only local Swift identifiers.
 
 ## Independent check on the types
