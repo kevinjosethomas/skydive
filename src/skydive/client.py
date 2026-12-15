@@ -29,6 +29,7 @@ class Offer:
 class Answer:
     sdp: str = field(repr=False)
     accepted_actions: tuple[str, ...] = ()
+    session_id: str | None = field(default=None, repr=False)
 
 
 Signaler = Callable[[Offer], Awaitable[Answer]]
@@ -36,13 +37,15 @@ Decoder = Callable[[str | bytes], Batch | SessionCreated | SessionClosed | Input
 
 
 class _Sender(MediaStreamTrack):
-    def __init__(self, source: MediaStreamTrack, fail):
+    def __init__(self, source: MediaStreamTrack, fail, enabled: asyncio.Event):
         super().__init__()
         self.kind = source.kind
         self.source = source
         self._fail = fail
+        self._enabled = enabled
 
     async def recv(self):
+        await self._enabled.wait()
         try:
             return await self.source.recv()
         except MediaStreamError:
@@ -81,6 +84,8 @@ class Client(Generic[T]):
         self._started = self._closed = self._consuming = False
         self._open = asyncio.Event()
         self._created = asyncio.Event()
+        self._media_enabled = asyncio.Event()
+        self._expected_session: str | None = None
         self._wait_for_session = wait_for_session
         self.session: SessionCreated | None = None
         self.session_closed: SessionClosed | None = None
@@ -106,7 +111,7 @@ class Client(Generic[T]):
             async with asyncio.timeout(self._timeout):
                 pc = self._peer = RTCPeerConnection(self._config)
                 for track in self._tracks:
-                    pc.addTransceiver(_Sender(track, self._fail), direction="sendonly")
+                    pc.addTransceiver(_Sender(track, self._fail, self._media_enabled), direction="sendonly")
                 channel = self._channel = pc.createDataChannel(
                     self._label, ordered=True, negotiated=self._id is not None, id=self._id)
                 channel.on("message", self._on_message)
@@ -128,6 +133,13 @@ class Client(Generic[T]):
                 answer = await self._signal(Offer(pc.localDescription.sdp, self._label, self._id, requested))
                 if not set(requested).issubset(answer.accepted_actions):
                     raise ProtocolError("provider did not accept the requested native actions")
+                if answer.session_id is not None:
+                    if not isinstance(answer.session_id, str) or not answer.session_id.strip():
+                        raise ProtocolError("invalid signaling session ID")
+                    self._expected_session = answer.session_id
+                    self._wait_for_session = True
+                if not self._wait_for_session:
+                    self._media_enabled.set()
                 await pc.setRemoteDescription(RTCSessionDescription(sdp=answer.sdp, type="answer"))
                 await self._open.wait()
                 if self._wait_for_session:
@@ -137,6 +149,7 @@ class Client(Generic[T]):
                 if self._closed:
                     raise ConnectionError("closed during setup")
                 self.connected_at = time.monotonic()
+                self._media_enabled.set()
                 return self
         except BaseException:
             await self.close()
@@ -199,6 +212,8 @@ class Client(Generic[T]):
             if isinstance(batch, SessionCreated):
                 if self.session is not None:
                     raise ProtocolError("unexpected second session")
+                if self._expected_session is not None and self._expected_session != batch.session_id:
+                    raise ProtocolError("signaling and data channel sessions differ")
                 self.session = batch
                 self.session_created_at = received
                 self._created.set()

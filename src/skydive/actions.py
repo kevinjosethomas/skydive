@@ -157,14 +157,19 @@ def _parse_error(data: object) -> RemoteError:
     return RemoteError(code, message, event_id, kind)
 
 
-def decode_event(message: str | bytes) -> Batch | SessionCreated | SessionClosed | InputAccepted | None:
-    """Decode known events, raise RemoteError for peer errors and ignore unknown types."""
+def _decode_json(message: str | bytes):
     try:
         if isinstance(message, bytes):
             message = message.decode("utf-8")
         obj = json.loads(message, object_pairs_hook=_object, parse_constant=_nonfinite, parse_float=_float)
     except (ValueError, RecursionError):
-        raise ProtocolError("invalid UTF-8 JSON event") from None
+        raise ProtocolError("invalid UTF-8 JSON") from None
+    return obj
+
+
+def decode_event(message: str | bytes) -> Batch | SessionCreated | SessionClosed | InputAccepted | None:
+    """Decode known events, raise RemoteError for peer errors and ignore unknown types."""
+    obj = _decode_json(message)
     if not isinstance(obj, dict) or not isinstance(obj.get("type"), str):
         raise ProtocolError("missing event type")
     if obj["type"] == "input.accepted":

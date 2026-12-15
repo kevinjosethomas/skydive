@@ -6,10 +6,11 @@ from .actions import (
 from .client import Answer, Client, Offer, Signaler
 from .coordinates import Axis, AxisMode, Move, Scroll
 from .media import AudioInput, VideoInput
+from .signaling import SessionSignaler, SignalingError
 
 __all__ = [
     "ActionSpace", "Answer", "AudioInput", "Axis", "AxisMode", "Batch", "Client",
     "CloseReason", "Event", "InputAccepted", "Move", "Offer", "Operation", "ProtocolError",
-    "RemoteError", "Scroll", "SessionClosed", "SessionCreated", "Signaler", "Update",
+    "RemoteError", "Scroll", "SessionClosed", "SessionCreated", "SessionSignaler", "Signaler", "SignalingError", "Update",
     "VideoInput", "decode_batch", "decode_event",
 ]

@@ -37,7 +37,25 @@ For a runnable example see [media_roundtrip.py](../examples/media_roundtrip.py).
 
 The [aiortc peer API](https://aiortc.readthedocs.io/en/latest/api.html) handles ICE, DTLS, SRTP and SCTP. The client defaults to no external ICE servers. A supplied RTCConfiguration can override that. Only exchange SDP with trusted peers. By default, both peers must create an ordered, negotiated channel with ID 0 and the empty label. Set `channel_id=None, channel_label="events"` for the previous in-band behavior. An adapter must preserve zero as a valid ID. Use `offer.channel_id is not None` when testing for its presence.
 
-The setup timeout defaults to 15 seconds. Use an outer asyncio timeout for decision deadlines. The optional `wait_for_session=True` gate additionally waits for a parsed session creation event and rejects early batches. Media transmission can start when WebRTC connects, before that event arrives.
+The setup timeout defaults to 15 seconds. Use an outer asyncio timeout for decision deadlines. The optional `wait_for_session=True` gate additionally waits for a parsed session creation event and rejects early batches. With this gate enabled, the client also defers reads from both media sources until the channel opens and the announcement arrives. Without a gate, media can start as soon as WebRTC connects.
+
+## JSON session negotiation
+
+`SessionSignaler` converts an offer into a JSON request and checks the HTTP status and JSON response. It implements the common [filtered transport structure](../catalog/negotiations.json). The caller supplies the provider's session settings and an independently authorized exchange. Only an exchange can establish that its peer is trusted.
+
+```python
+from skydive import SessionSignaler
+
+signal = SessionSignaler(exchange, session_settings)
+```
+
+The async `exchange` function accepts request bytes and returns a pair of HTTP status and response bytes. It owns the destination, TLS verification, authentication, response size limits during download and provider cleanup. Keep credentials outside session settings. The SDK has no implicit destination and does not read tokens. See the [loopback HTTPS test](../tests/https_signaling.py) for a complete exchange with an ephemeral local test issuer.
+
+- The offer preserves channel zero. In-band mode omits `dcid`. The optional `instant_connect` flag is absent unless supplied. Explicit false stays false. The five historical offers were filtered, so the optional flag's actual value remains unknown.
+- Status 201 requires a nonempty session ID and a WebRTC SDP answer. Other statuses raise `SignalingError` with the status and no response body. The adapter never retries. It checks a 1 MiB size limit and rejects duplicate keys and nonfinite numbers.
+- Returning an `Answer` with a session ID automatically enables the gate. The ID must exactly match the subsequent `session.created` ID. A mismatch or timeout ends the session before reading audio or video. ICE, SDP and channel setup still occur. The check correlates two messages. It cannot authenticate the peer on its own.
+- The matching rule is an SDK policy. No independent pair from Skydive verifies whether those IDs agree, or whether the service expects media before announcing the session. A custom adapter returning an answer without an ID retains the previous default behavior.
+- `SessionSignaler` refuses native action negotiation before making a request. The observed structure has no established way to confirm arbitrary action names. Local action projections work as usual.
 
 The decoder accepts JSON text or UTF-8 bytes. It ignores unknown event types, exposes unknown command names to event consumers without projecting actions, and rejects malformed batches. It never treats a preview or a text delta as an executable command. The client requires increasing batch numbers, allows gaps, and fails closed on duplicate ready IDs, parser failure or overflow. Default limits are 128 queued updates, 1 MiB per message and 65,536 ready plus cancelled IDs combined. These are local policies. The service's ordering, retransmission and recovery rules remain unverified.
 
@@ -87,9 +105,10 @@ Use Python 3.11 or newer. These commands build the wheel and test it without the
 ```sh
 uv build --wheel --out-dir dist/headless
 uv venv --python 3.13 .venv-webrtc
-uv pip install --python .venv-webrtc/bin/python dist/headless/*.whl numpy jsonschema
+uv pip install --python .venv-webrtc/bin/python dist/headless/*.whl numpy jsonschema 'aiohttp>=3.12,<4' 'cryptography>=44'
 .venv-webrtc/bin/python -m unittest discover -s tests
 .venv-webrtc/bin/python tests/webrtc_integration.py -v
+.venv-webrtc/bin/python tests/https_signaling.py -v
 .venv-webrtc/bin/python examples/media_roundtrip.py
 ```
 

@@ -74,6 +74,8 @@ The [Python SDK](docs/headless.md) sends audio and video from your own sources, 
 
 **2026-12-14** · Compared [ChatGPT sign-in and realtime declarations](docs/app-server.md#sign-in-and-the-bundled-helper) across the bundled and standalone Codex CLIs.
 
+**2026-12-14** · Added [JSON signaling and session ID checks](docs/headless.md#json-session-negotiation) with tests for authenticated local HTTPS offers and withheld media on setup failure.
+
 ## Check the catalog
 
 After installing the test dependencies above, run `.venv-webrtc/bin/python -m unittest discover -s tests -v` with Python 3.11 or later. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.

@@ -29,6 +29,8 @@ The OpenAI developer documentation endpoint index reviewed on the same date list
 
 The [Sign in with ChatGPT quickstart](https://developers.openai.com/siwc/quickstart) distinguishes identity access from inference. For the open-source ChatGPT plan flow, the [inference guide](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) directs clients to the public Responses API and rules out ChatGPT backend endpoints for that flow. The [preview limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) also exclude native computer use. This route supplies no documented permission or signaling contract for a Skydive WebRTC offer. A separate authorized integration may exist. None was verified in this review. The SDK does not request subscription tokens.
 
+The [public OpenID discovery document](https://auth.openai.com/.well-known/openid-configuration) listed four scopes at review time, covering identity, profile, email and offline access. There was no explicit Skydive grant. This list also omits the plan scopes described in the [registration guide](https://developers.openai.com/siwc/token-sharing-open-source/sign-in). Absence from discovery alone cannot rule out a separate integration. Discovery required no credentials and did not initiate login.
+
 ## Reproduce without a session
 
 Save the two linked Markdown references locally and run the command below. The script reads local files only. It checks the page titles, a known type on each page and the Live 201 WebRTC example before reporting results. Hashes identify the exact downloaded files used here. Recheck results if a hash changes.
