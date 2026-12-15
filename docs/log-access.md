@@ -43,3 +43,9 @@ Use a blank environment with invented inputs. Keep prompts, screenshots, session
 On 2026-12-14 at approximately 22:07 Toronto time, the standalone Session menu offered Stop Voice, Stop Skydive and a combined stop-and-hide action. This verifies that the second menu check covered a different application state from the idle check above. No stop control was invoked. The standalone app's six normal menus still exposed no Connection Log or app-specific raw export. A recording item in macOS Services belongs to Instruments and was left alone.
 
 An isolated modifier key could not be held using the available automation, so this does not resolve modifier-only menu items. Neither the idle nor the active pass obtained an authorized raw sample. The executable hash still matched the recorded baseline.
+
+## Dock menu and data export
+
+[Using Skydive on your Mac](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) documents a Dock context menu for feedback and quitting. The guide does not identify a Connection Log command there. On 2026-12-14 the macOS automation timed out resolving the Dock by both name and bundle ID. The menu contents remain **unverified**. No feedback was sent.
+
+[ChatGPT data exports](https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data) document account and conversation files. The guide makes no commitment to include original Skydive data channel buffers with direction, boundaries and message kind. No account export was requested. A transcript alone would leave those questions open.

@@ -16,6 +16,20 @@
       "submissionIdSamples": ["string", "string"],
       "sampledFiles": [{"seenReferenceItemArray": true, "elementTypes": ["string", "string"]}, {"seenReferenceItemArray": false}],
       "answer": {"session": {"id": "string"}, "transport": {"type": "webrtc", "sdp": "string"}}
+    },
+    {
+      "at": "2026-12-14T22:13:19-05:00",
+      "status": 201,
+      "transport": {"dcid": "number", "type": "webrtc", "instant_connect": "boolean", "sdp": "string"},
+      "submissionIdSamples": ["string", "string"],
+      "sampledFiles": [{"seenReferenceItemArray": true, "elementTypes": ["string", "string"]}, {"seenReferenceItemArray": false}],
+      "answer": {"session": {"id": "string"}, "transport": {"type": "webrtc", "sdp": "string"}}
     }
-  ]
+  ],
+  "orderComparison": {
+    "sampleNumbers": [2, 3],
+    "scope": "Full redacted JSON trees in the local trace. The summaries above do not preserve source key order.",
+    "request": {"equalIgnoringObjectOrder": true, "multiKeyObjects": 15, "differentOrder": 13},
+    "answer": {"equalIgnoringObjectOrder": true, "multiKeyObjects": 2, "differentOrder": 0}
+  }
 }

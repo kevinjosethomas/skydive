@@ -1,18 +1,18 @@
 # How much of the public API matches Skydive?
 
-**2026-12-14 · desktop build 26.1213.1002518.** The public Live WebRTC creation example matches **both** [filtered HTTP responses](../catalog/negotiations.json). The comparison found **zero of 15** [candidate event names](../catalog/evidence.json) in either public resource reference. That leaves the commands, results and interruption protocol unresolved.
+**2026-12-14 · desktop build 26.1213.1002518.** The public Live WebRTC creation example matches **all three** [filtered HTTP responses](../catalog/negotiations.json). The comparison found **zero of 15** [candidate event names](../catalog/evidence.json) in either public resource reference. That leaves the commands, results and interruption protocol unresolved.
 
 ## Session setup
 
 | Evidence | Offer | Successful answer | Startup event |
 | --- | --- | --- | --- |
-| Skydive, two observations | JSON with a session object, WebRTC type, numeric `transport.dcid` and string SDP. One sample also retained a Boolean `transport.instant_connect`. | HTTP 201 with `session.id`, `transport.sdp` and `transport.type` equal to `webrtc` | Unknown. The desktop has diagnostic text mentioning `session.created`. |
+| Skydive, three observations | JSON with a session object, WebRTC type, numeric `transport.dcid` and string SDP. Two samples also retained a Boolean `transport.instant_connect`. | HTTP 201 with `session.id`, `transport.sdp` and `transport.type` equal to `webrtc` | Unknown. The desktop has diagnostic text mentioning `session.created`. |
 | [Live session creation](https://developers.openai.com/api/reference/resources/live/methods/create), WebRTC case | JSON with session configuration and WebRTC transport | Same status and retained shape | [Live WebRTC guide](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live) specifies `session.started`. |
 | [Realtime call creation](https://developers.openai.com/api/reference/resources/realtime/subresources/calls/methods/create) | Multipart form or SDP | HTTP 201 with SDP directly | The [Realtime reference](https://developers.openai.com/api/reference/resources/realtime) includes `session.created`. |
 
 **Documented.** OpenAI's [WebRTC optimization guide](https://developers.openai.com/api/docs/guides/realtime-webrtc-warp) describes `dcid` as the ID of a pre-negotiated data channel. Live places the field in the transport object. Realtime places it in the query. Channel negotiation can be used independently of the other WARP optimizations. [Realtime session creation](https://developers.openai.com/api/reference/resources/realtime/subresources/sessions/methods/create) issues a client token, a different operation from call creation.
 
-**Inferred.** Both Skydive offers are consistent with a pre-negotiated data channel. The summaries preserve no ID value, channel label, ordering or reliability policy. They do not establish WARP usage, the meaning of `instant_connect`, or which event first permits input. The answer comparison ignores object order and replaces the example's identifier and SDP with string markers. Extra keys in the original traffic could have been filtered out. It says nothing about the contents of SDP or the format of a subsequent data channel message.
+**Inferred.** All three Skydive offers are consistent with a pre-negotiated data channel. The summaries preserve no ID value, channel label, ordering or reliability policy. They do not establish WARP usage, the meaning of `instant_connect`, or which event first permits input. The answer comparison ignores object order and replaces the example's identifier and SDP with string markers. Extra keys in the original traffic could have been filtered out. It says nothing about the contents of SDP or the format of a subsequent data channel message.
 
 ## Event and field comparison
 

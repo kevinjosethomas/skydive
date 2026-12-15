@@ -44,3 +44,18 @@ The restarted trace initially showed no HTTP requests. At 21:40:54 Toronto time 
 Both answer shapes were identical after redaction. Both offered WebRTC with dcid and SDP. The first observation cannot establish a required field list. The second does not reveal the Boolean value, its effect on startup, or why it appeared. The input arrays were sampled at most twice per collection. Differences in values, encoding and message boundaries have not been tested.
 
 The new string element evidence agrees with the static types of HistoryDeferredTasks.submissionIDs and TaskStateFile._referencedItemIDs. The transport flag was absent from the selected model catalog. This is a concrete limitation of reconstructing a protocol from reflected metadata alone. None of these three differences identifies a data channel command.
+
+## Third successful negotiation
+
+At 22:13:19 Toronto time, the existing capture recorded a third HTTP 201 for session setup. Through 22:13:41, the second run contained 41 requests and 41 responses. Across both runs there were 146 requests, 145 responses and one error. The three setup requests were the only negotiations observed. No WebSocket upgrade or data channel message was logged.
+
+The complete **filtered** request trees for the second and third samples compared equal as parsed JSON, including the two sampled elements of each populated collection where available. The third again showed a Boolean `instant_connect`. There was no third distinct request shape. All three answers matched the public Live example under the [same filtering comparison](public-transport.md).
+
+| Second versus third | Objects with at least two retained keys | Objects with changed key order |
+| --- | ---: | ---: |
+| Request | 15 | 13 |
+| Response | 2 | 0 |
+
+**Method.** Pair the stored request and response shapes by local record ID. First compare the trees with array order preserved and object order ignored. Then recursively compare the retained key sequences at corresponding object paths, including array positions. Count each sampled object separately. The local collector reads JSON, filters dictionary entries in iteration order and writes JSON without sorting. [Python's JSON library](https://docs.python.org/3/library/json.html) preserves that order by default. Only the counts and [selected shape summaries](../catalog/negotiations.json) are published. Their formatting is editorial.
+
+**Consequence for parity.** An encoder that always emits the same key order for this filtered structure would fail to reproduce at least one recorded sequence. [JSON objects are unordered](https://www.rfc-editor.org/rfc/rfc8259.html#section-4). The observations cannot tell us whether a service requires any particular order, why the order changed, or whether the underlying unfiltered objects represented the same values. They concern HTTP setup only. They establish no serialization rule for action messages. No raw bytes, SDP values or identifiers were retained in this comparison.

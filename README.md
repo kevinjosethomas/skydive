@@ -40,6 +40,8 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 
 **2026-12-14** · Added a strict check for WebRTC text and binary message kinds. Existing captures have no such labels.
 
+**2026-12-14** · The [third negotiation](docs/observations.md#third-successful-negotiation) repeated the second filtered request shape. Key order differed in 13 of 15 multi-key objects.
+
 ## Check the catalog
 
 Run `python3 -m unittest discover -s tests -v` with Python 3.10 or later. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.

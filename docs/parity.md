@@ -4,7 +4,7 @@
 
 | Check | Reference evidence today | What would count as a pass |
 | --- | --- | --- |
-| Session initialization | Two filtered offers and two matching answer shapes | A supported client accepts both variants, including missing fields, and can establish and close an approved test session. |
+| Session initialization | Three filtered offers in two variants and three matching answer shapes | A supported client accepts both variants, including missing fields, and can establish and close an approved test session. |
 | Message serialization | Swift field and coding key inventories | Independent, direction-labeled application buffers for the same synthetic run. Match message boundaries, order, text or binary kind and bytes. Report any known representation changes separately. |
 | Actions | 11 observed ready labels, 33 local kinds | Match per-action inputs and resulting simulator state. Test every supported kind. Leave uncovered kinds explicitly unverified. |
 | Streaming | Four operation names and batch-related type evidence | Compare begin, partial updates, completion, interruption and repeated updates against reference traces. Check for duplicate execution and stale actions. |
@@ -30,7 +30,7 @@ Run `python3 tools/compare_messages.py /path/to/reference /path/to/candidate`. T
 
 For positions with different bytes or direction, the report includes length, direction and byte comparisons. It separately compares UTF-8 JSON values with decimal numbers, preserving array order, nulls and Boolean types. Duplicate object keys, invalid UTF-8, nonfinite values and unsupported encodings leave the semantic comparison unscored. Output contains no message bodies, field names or sample identifiers. It does expose lengths, ordering and counts.
 
-A match across two copies of one display is not independent evidence. A copied UI string may have undergone formatting, truncation or newline conversion. If only displayed text is available, label the result **display equivalence**. For messages with dynamic IDs and timestamps, a faithful byte test needs the same original message or a controlled fixture. Independently timed sessions will naturally differ.
+A match across two copies of one display is not independent evidence. A copied UI string may have undergone formatting, truncation or newline conversion. If only displayed text is available, label the result **display equivalence**. For messages with dynamic IDs and timestamps, a faithful byte test needs the same original message or a controlled fixture. Independently timed sessions can differ even in [retained JSON key order](observations.md#third-successful-negotiation). Compare a fixed message for byte fidelity. Across sessions, compare structure and behavior independently of byte equality.
 
 ### Text and binary messages
 
