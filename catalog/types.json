@@ -1,0 +1,816 @@
+{
+  "build": "26.1213.1002518",
+  "imageSHA256": "c6dfa0abf5501b8c53484a120be7c5f487249180c50e381c9316dc7205dcf172",
+  "scope": "Selected static types. Names are local Swift identifiers. Type annotations are normalized interpretations, not JSON requirements.",
+  "types": {
+    "Skydive.AVASTiming.FrameKey": {
+      "record": 345,
+      "fields": {
+        "session": "UUID",
+        "capture": "Int64"
+      }
+    },
+    "Skydive.AVASTiming.Stage": {
+      "record": 351,
+      "cases": [
+        "submitToReady",
+        "submitToAccepted",
+        "acceptedToReady",
+        "captureToReady",
+        "readyToStart",
+        "execution",
+        "videoQueueToSend",
+        "sendToFirstToken",
+        "inputPreparation",
+        "waitToInject",
+        "firstToken",
+        "betweenTokens"
+      ]
+    },
+    "?.SkydiveV1LogSchema": {
+      "record": 371,
+      "cases": [
+        "object",
+        "array",
+        "oneOf",
+        "scalar"
+      ],
+      "associatedTypes": {
+        "object": "[String: SkydiveV1LogSchema]",
+        "array": "SkydiveV1LogSchema",
+        "oneOf": "[SkydiveV1LogSchema]"
+      }
+    },
+    "Skydive.WebSocketLog.Presentation": {
+      "record": 375,
+      "fields": {
+        "rows": "[WebSocketLog.Row]",
+        "hasEntries": "Bool",
+        "transcript": "RolloutLog?",
+        "statistics": "EngineStatistics.Snapshot",
+        "commands": "Int"
+      }
+    },
+    "Skydive.WebSocketLog.Filters": {
+      "record": 377,
+      "fields": {
+        "raw": "Bool",
+        "showReasoning": "Bool",
+        "showCommands": "Bool"
+      }
+    },
+    "Skydive.WebSocketLog.Entry": {
+      "record": 379,
+      "fields": {
+        "id": "Int",
+        "time": "TransceiverMoment",
+        "kind": "WebSocketLog.Kind",
+        "transcript": "RolloutLog?",
+        "bytes": "Int?",
+        "textBytes": "Data",
+        "readableParts": "[WebSocketLogText.Part]?",
+        "sampledTokenByteCount": "Int?",
+        "iteration": "Int64?",
+        "clientIteration": "Int64?",
+        "preemptSequence": "Int64?",
+        "lastOffset": "Int64?",
+        "sentAt": "Instant?",
+        "displayTime": "__C.CMTime?",
+        "networkRTT": "Duration?",
+        "acknowledgedCommands": "[(command: String, latency: Duration)]",
+        "serverMetrics": "[String: Double]",
+        "connectionMetrics": "[WebSocketLog.Metric]",
+        "connectionAttempt": "UInt64?",
+        "connectionModelFrame": "UInt64?",
+        "reasoningTokens": "Int?",
+        "appTiming": "AVASTiming.Command?"
+      }
+    },
+    "Skydive.WebSocketLog.Row": {
+      "record": 380,
+      "fields": {
+        "entry": "WebSocketLog.Entry",
+        "part": "WebSocketLogText.Part?",
+        "index": "Int",
+        "raw": "Bool",
+        "lastPart": "Bool",
+        "renderID": "UUID"
+      }
+    },
+    "Skydive.WebSocketLog.Kind": {
+      "record": 382,
+      "cases": [
+        "sent",
+        "received",
+        "connection",
+        "command",
+        "commandIssue"
+      ]
+    },
+    "Skydive.WebSocketLogWindowController": {
+      "record": 389,
+      "fields": {
+        "log": "WebSocketLog",
+        "onClose": "() -> Void"
+      }
+    },
+    "Skydive.SkydiveAppSession.InputKind": {
+      "record": 408,
+      "cases": [
+        "user",
+        "commandResult",
+        "reviewResult"
+      ]
+    },
+    "?.SubmissionDelivery": {
+      "record": 409,
+      "cases": [
+        "sent",
+        "accepted"
+      ]
+    },
+    "Skydive.AppEventQueues.Action": {
+      "record": 529,
+      "fields": {
+        "update": "SkydiveAppEvent.Update",
+        "receivedAt": "TransceiverMoment",
+        "display": "UInt64",
+        "steering": "UInt64?",
+        "observation": "UserInputInterruption.Observation?",
+        "stopGate": "optional callback",
+        "timingEntry": "Int?"
+      }
+    },
+    "SkydiveTransceiver.TaskStateCheckpoint": {
+      "record": 1776,
+      "fields": {
+        "revision": "Int",
+        "lastUpdateID": "String?"
+      }
+    },
+    "SkydiveTransceiver.HistorySession": {
+      "record": 1777,
+      "fields": {
+        "id": "String",
+        "number": "Int",
+        "resume": "Bool",
+        "retentionDays": "Int",
+        "remainingItems": "Int",
+        "lastItemSequence": "Int?"
+      }
+    },
+    "SkydiveTransceiver.HistoryAttachment": {
+      "record": 1778,
+      "fields": {
+        "id": "String",
+        "mediaType": "HistoryAttachment.MediaType",
+        "byteCount": "Int"
+      }
+    },
+    "SkydiveTransceiver.HistoryAttachment.MediaType": {
+      "record": 1779,
+      "cases": [
+        "jpeg",
+        "wav"
+      ]
+    },
+    "SkydiveTransceiver.HistoryItem": {
+      "record": 1780,
+      "fields": {
+        "id": "String",
+        "kind": "HistoryItem.Kind",
+        "taskIDs": "[Int]",
+        "created": "Double",
+        "expiresAt": "Double",
+        "revision": "Int",
+        "text": "String?",
+        "ciphertext": "String?",
+        "_attachments": "HistoryList<HistoryAttachment>"
+      }
+    },
+    "SkydiveTransceiver.HistoryItem.Kind": {
+      "record": 1781,
+      "cases": [
+        "userText",
+        "assistantText",
+        "reasoning",
+        "command",
+        "commandResult",
+        "observation",
+        "imageHeader",
+        "systemPrompt"
+      ]
+    },
+    "SkydiveTransceiver.HistoryAttachmentRequest": {
+      "record": 1786,
+      "fields": {
+        "transferID": "String",
+        "attachmentID": "String",
+        "updateID": "String?"
+      }
+    },
+    "SkydiveTransceiver.HistoryAttachmentUnavailable": {
+      "record": 1787,
+      "fields": {
+        "transferID": "String",
+        "attachmentID": "String"
+      }
+    },
+    "SkydiveTransceiver.HistoryAttachmentChunk": {
+      "record": 1788,
+      "fields": {
+        "transferID": "String",
+        "attachmentID": "String",
+        "index": "Int",
+        "count": "Int",
+        "data": "Data"
+      }
+    },
+    "SkydiveTransceiver.HistoryPageRequest": {
+      "record": 1791,
+      "fields": {
+        "originRevision": "Int",
+        "pageIndex": "Int",
+        "stream": "String?"
+      }
+    },
+    "SkydiveTransceiver.HistoryEvent": {
+      "record": 1792,
+      "fields": {
+        "type": "String",
+        "id": "String",
+        "payload": "generic parameter"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppBootstrap": {
+      "record": 1800,
+      "fields": {
+        "model": "String?",
+        "messages": "[String]",
+        "context": "String",
+        "reasoningEffort": "String",
+        "elapsedCredit": "Bool",
+        "symbolicHotKeys": "Bool",
+        "previews": "Bool",
+        "canvases": "Bool",
+        "ink": "Bool",
+        "stateSnapshot": "TaskStateSnapshot?",
+        "submissionID": "String?",
+        "history": "HistorySession?",
+        "stateCheckpoint": "TaskStateCheckpoint?",
+        "frameTelemetry": "Bool",
+        "inspect": "Bool",
+        "reserving": "Bool"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppBootstrap.Answer": {
+      "record": 1802,
+      "fields": {
+        "session": "SkydiveAppBootstrap.Answer.Session",
+        "transport": "SkydiveAppBootstrap.Answer.Transport"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppBootstrap.Answer.Session": {
+      "record": 1803,
+      "fields": {
+        "id": "String"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppBootstrap.Answer.Transport": {
+      "record": 1804,
+      "fields": {
+        "type": "String",
+        "sdp": "String"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent": {
+      "record": 1808,
+      "cases": [
+        "created",
+        "attachmentRequest",
+        "attachmentChunk",
+        "attachmentUnavailable",
+        "historyRequest",
+        "memoryUpdate",
+        "memoryUpdateChunk",
+        "accepted",
+        "commands",
+        "label",
+        "safetyStarted",
+        "safetyFinished",
+        "tool",
+        "inspectStarted",
+        "frameTelemetry",
+        "error",
+        "closed"
+      ],
+      "associatedTypes": {
+        "created": "(String, stateRevision: Int?, history: HistorySession?, windowIndex: Int?)",
+        "attachmentRequest": "HistoryAttachmentRequest",
+        "attachmentChunk": "HistoryAttachmentChunk",
+        "attachmentUnavailable": "HistoryAttachmentUnavailable",
+        "historyRequest": "HistoryPageRequest",
+        "memoryUpdate": "TaskStateMutation",
+        "memoryUpdateChunk": "TaskStateMutationChunk",
+        "accepted": "(String, submissionID: String?)",
+        "commands": "(UInt64, [SkydiveAppEvent.Update])",
+        "label": "(String, String?)",
+        "safetyStarted": "String",
+        "safetyFinished": "(checkID: String, outcome: SkydiveAppEvent.SafetyOutcome, explanation: String?)",
+        "tool": "String",
+        "inspectStarted": "Int64",
+        "frameTelemetry": "SkydiveAppEvent.FrameTelemetry",
+        "error": "(String?, String, String, type: String?)",
+        "closed": "(SkydiveAppEvent.CloseReason, frameTokenTotals: SkydiveAppEvent.FrameTokenTotals?)"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.SafetyOutcome": {
+      "record": 1809,
+      "cases": [
+        "allowed",
+        "blocked",
+        "cancelled",
+        "unavailable"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.CloseReason": {
+      "record": 1810,
+      "cases": [
+        "clientClosed",
+        "expired",
+        "protocolError",
+        "serverClosed"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.FrameTokenTotals": {
+      "record": 1811,
+      "fields": {
+        "inputTokens": "UInt64?",
+        "outputTokens": "UInt64?"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.FrameTelemetry": {
+      "record": 1812,
+      "fields": {
+        "eventID": "String?",
+        "frameID": "UInt64",
+        "inputVideoCaptureNTPMilliseconds": "Int64",
+        "metrics": "SkydiveAppEvent.FrameTelemetry.Metrics",
+        "frameTokenTotals": "SkydiveAppEvent.FrameTokenTotals?"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.FrameTelemetry.Metrics": {
+      "record": 1813,
+      "fields": {
+        "service": "[String: Double]?",
+        "engine": "[String: Double]?"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Update": {
+      "record": 1814,
+      "fields": {
+        "op": "SkydiveAppEvent.Update.Operation",
+        "id": "String",
+        "inputVideoCaptureNTPMilliseconds": "Int64?",
+        "command": "SkydiveAppEvent.Command?",
+        "preview": "SkydiveAppEvent.Placement?",
+        "beginsTyping": "Bool",
+        "append": "String?",
+        "inkPreview": "SkydiveAppEvent.Ink?",
+        "points": "[String]?"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Update.Operation": {
+      "record": 1815,
+      "cases": [
+        "begin",
+        "delta",
+        "ready",
+        "cancelled"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Placement": {
+      "record": 1816,
+      "fields": {
+        "at": "SkydiveAppEvent.Point",
+        "style": "SkydiveAppEvent.Style?"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Ink": {
+      "record": 1817,
+      "fields": {
+        "tool": "Tool",
+        "gesture": "Gesture?",
+        "color": "String?",
+        "size": "Double?",
+        "speed": "Double?",
+        "points": "[String]",
+        "text": "String?"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Command": {
+      "record": 1818,
+      "fields": {
+        "body": "String",
+        "kind": "SkydiveAppEvent.Command.Kind",
+        "ink": "SkydiveAppEvent.Ink?",
+        "waitTimestamp": "Double?"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Command.Kind": {
+      "record": 1819,
+      "cases": [
+        "move",
+        "click",
+        "drag",
+        "scroll",
+        "press",
+        "hold",
+        "hotkey",
+        "text",
+        "sleep",
+        "wait",
+        "stop",
+        "hangup",
+        "release",
+        "inspect",
+        "box",
+        "fill",
+        "rect",
+        "line",
+        "platter",
+        "circle",
+        "arc",
+        "polyline",
+        "label",
+        "canvas",
+        "ink",
+        "angle",
+        "confirm",
+        "cancelConfirmation",
+        "canvasList",
+        "clearAnnotations",
+        "activate",
+        "dismiss",
+        "finish"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.RejectedReply": {
+      "record": 1820,
+      "fields": {
+        "reason": "TransceiverPeer.AppLogEvent.Rejection",
+        "eventType": "String?"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Style": {
+      "record": 1821,
+      "fields": {
+        "fill": "String?",
+        "stroke": "String?",
+        "color": "String?",
+        "width": "Double?",
+        "textStyle": "String?"
+      }
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Point": {
+      "record": 1822,
+      "fields": {
+        "x": "Int",
+        "y": "Int"
+      }
+    },
+    "?.Tool": {
+      "record": 1823,
+      "cases": [
+        "pen",
+        "pen2",
+        "pen3",
+        "pen4",
+        "pen5",
+        "pen6",
+        "pen7",
+        "bg",
+        "eraser",
+        "selection",
+        "text1"
+      ]
+    },
+    "?.Gesture": {
+      "record": 1824,
+      "cases": [
+        "stroke",
+        "hold",
+        "lift",
+        "move",
+        "down",
+        "on",
+        "off",
+        "copy",
+        "cut",
+        "paste"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Style.CodingKeys": {
+      "record": 1825,
+      "cases": [
+        "fill",
+        "stroke",
+        "color",
+        "width",
+        "textStyle"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Command.Keys": {
+      "record": 1826,
+      "cases": [
+        "type",
+        "x",
+        "y",
+        "absolute",
+        "relative",
+        "button",
+        "dy",
+        "dx",
+        "key",
+        "character",
+        "name",
+        "text",
+        "ms",
+        "from",
+        "to",
+        "center",
+        "radius",
+        "points",
+        "at",
+        "origin",
+        "size",
+        "title",
+        "style",
+        "degrees",
+        "timestamp",
+        "action",
+        "drawingID",
+        "canvasID",
+        "start",
+        "end",
+        "taskID"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Update.Keys": {
+      "record": 1829,
+      "cases": [
+        "op",
+        "command",
+        "preview",
+        "append",
+        "field",
+        "commandType",
+        "id",
+        "inputVideoCaptureNTPMilliseconds"
+      ]
+    },
+    "SkydiveTransceiver.SkydiveAppEvent.Keys": {
+      "record": 1833,
+      "cases": [
+        "history",
+        "windowIndex",
+        "type",
+        "session",
+        "id",
+        "updates",
+        "title",
+        "outcome",
+        "explanation",
+        "error",
+        "code",
+        "message",
+        "reason",
+        "delivery",
+        "clientEventID",
+        "batch",
+        "update",
+        "chunk",
+        "stateRevision",
+        "submissionID",
+        "labelID",
+        "checkID",
+        "callID",
+        "frameTokenTotals",
+        "inputVideoCaptureNTPMilliseconds"
+      ]
+    },
+    "SkydiveTransceiver.HistoryDeferredTasks": {
+      "record": 1834,
+      "fields": {
+        "ids": "[Int]",
+        "visibleCount": "Int",
+        "submissionIDs": "[String]",
+        "wireBytes": "Int"
+      }
+    },
+    "SkydiveTransceiver.HistoryDeferredFiles": {
+      "record": 1835,
+      "fields": {
+        "taskID": "Int",
+        "count": "Int",
+        "wireBytes": "Int"
+      }
+    },
+    "SkydiveTransceiver.TaskStateSnapshot": {
+      "record": 1836,
+      "fields": {
+        "version": "Int",
+        "revision": "Int",
+        "lastUpdateID": "String?",
+        "nextTaskID": "Int",
+        "tasks": "[TaskStateTask]",
+        "files": "[TaskStateFile]",
+        "deferredTasks": "HistoryDeferredTasks?",
+        "_items": "HistoryList<HistoryItem>",
+        "_deferredFiles": "HistoryList<HistoryDeferredFiles>"
+      }
+    },
+    "SkydiveTransceiver.TaskStateTask": {
+      "record": 1837,
+      "fields": {
+        "id": "Int",
+        "title": "String",
+        "request": "String",
+        "source": "TaskStateTask.Source",
+        "state": "TaskStateTask.State",
+        "hidden": "Bool",
+        "created": "Double",
+        "changed": "Double?",
+        "activated": "Double?",
+        "deactivated": "Double?",
+        "reason": "String?",
+        "submissionID": "String?",
+        "lastAccessed": "Double?",
+        "originItemID": "String?"
+      }
+    },
+    "SkydiveTransceiver.TaskStateTask.Source": {
+      "record": 1838,
+      "cases": [
+        "typed",
+        "spokenSummary"
+      ]
+    },
+    "SkydiveTransceiver.TaskStateTask.State": {
+      "record": 1839,
+      "cases": [
+        "active",
+        "queued",
+        "done"
+      ]
+    },
+    "SkydiveTransceiver.TaskStateFile": {
+      "record": 1840,
+      "fields": {
+        "id": "String",
+        "ownerTaskID": "Int?",
+        "revision": "Int",
+        "ciphertext": "String",
+        "referencedTaskIDs": "[Int]",
+        "_referencedItemIDs": "HistoryList<String>"
+      }
+    },
+    "SkydiveTransceiver.TaskStateMutation": {
+      "record": 1841,
+      "fields": {
+        "updateID": "String",
+        "baseRevision": "Int",
+        "originEventID": "String?",
+        "nextTaskID": "Int",
+        "upsertTasks": "[TaskStateTask]",
+        "deleteTaskIDs": "[Int]",
+        "upsertFiles": "[TaskStateFile]",
+        "deleteFileIDs": "[String]",
+        "_upsertItems": "HistoryList<HistoryItem>",
+        "_deleteItemIDs": "HistoryList<String>"
+      }
+    },
+    "SkydiveTransceiver.TaskStateMutationChunk": {
+      "record": 1842,
+      "fields": {
+        "updateID": "String",
+        "index": "Int",
+        "count": "Int",
+        "data": "Data"
+      }
+    },
+    "SkydiveTransceiver.TransceiverClientError": {
+      "record": 1852,
+      "fields": {
+        "type": "String",
+        "event_id": "UUID",
+        "observed_at_ntp_ms": "Int64",
+        "code": "String",
+        "command_id": "String?",
+        "message": "String?"
+      }
+    },
+    "SkydiveTransceiver.CommandCompletionTiming": {
+      "record": 1854,
+      "fields": {
+        "readyToStartMilliseconds": "Double",
+        "executionMilliseconds": "Double",
+        "readyAt": "TransceiverMoment",
+        "observedAt": "Date"
+      }
+    },
+    "?.CommandTiming": {
+      "record": 1855,
+      "fields": {
+        "command_id": "String",
+        "input_video_capture_ntp_ms": "Int64?",
+        "capture_to_ready_ms": "Int64?",
+        "ready_to_start_ms": "Int64?",
+        "execution_ms": "Int64?"
+      }
+    },
+    "SkydiveTransceiver.TransceiverPeer.Event": {
+      "record": 1863,
+      "fields": {
+        "appEvent": "SkydiveAppEvent?",
+        "data": "Data?",
+        "receivedAt": "TransceiverMoment",
+        "localRTT": "Duration?"
+      }
+    },
+    "SkydiveTransceiver.TelemetryRecord": {
+      "record": 1871,
+      "fields": {
+        "type": "TelemetryRecord.Kind",
+        "observedAtNTPMilliseconds": "Int64",
+        "data": "TelemetryPayload"
+      }
+    },
+    "SkydiveTransceiver.StartupTiming": {
+      "record": 1872,
+      "fields": {
+        "offerToChannelOpen": "Int64",
+        "channelOpenToSessionCreated": "Int64"
+      }
+    },
+    "SkydiveTransceiver.TelemetryRecord.Kind": {
+      "record": 1874,
+      "cases": [
+        "startup",
+        "firstAcceptedToken",
+        "command",
+        "guardian"
+      ]
+    },
+    "SkydiveTransceiver.TelemetryReport": {
+      "record": 1876,
+      "fields": {
+        "type": "String",
+        "event_id": "UUID",
+        "records": "[TelemetryRecord]"
+      }
+    },
+    "SkydiveTransceiver.TransceiverPeer.Statistics": {
+      "record": 1894,
+      "fields": {
+        "rttMilliseconds": "Double?",
+        "sendBitsPerSecond": "Double?",
+        "receiveBitsPerSecond": "Double?",
+        "availableOutgoingBitsPerSecond": "Double?",
+        "videoFramesPerSecond": "Double?",
+        "videoSize": "(width: Int, height: Int)?",
+        "messagesSent": "UInt64?",
+        "messagesReceived": "UInt64?",
+        "packetLossFraction": "Double?",
+        "retransmissionFraction": "Double?",
+        "jitterMilliseconds": "Double?",
+        "mediaDemandBitsPerSecond": "Double?",
+        "packetSendDelayMilliseconds": "Double?"
+      }
+    },
+    "SkydiveTransceiver.TransceiverPeer.AppLogEvent": {
+      "record": 1907,
+      "cases": [
+        "session",
+        "sent",
+        "received",
+        "rejected"
+      ],
+      "associatedTypes": {
+        "session": "(Data, TransceiverMoment)",
+        "sent": "(Data, TransceiverMoment)",
+        "received": "(Data, TransceiverMoment)",
+        "rejected": "(byteCount: Int, reason: TransceiverPeer.AppLogEvent.Rejection, eventType: String?, at: TransceiverMoment)"
+      }
+    },
+    "SkydiveTransceiver.TransceiverPeer.AppLogEvent.Rejection": {
+      "record": 1908,
+      "cases": [
+        "oversized",
+        "invalidJSON",
+        "invalidEvent",
+        "unsupportedEvent"
+      ]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "build": "26.1213.1002518",
+  "scope": "Selected literal names and tentative correspondences only. No observed data channel payloads.",
+  "confirmedLocally": {
+    "firstRunReadyLabels": {
+      "move": 396, "click": 291, "ink": 202, "press": 168, "release": 131,
+      "hold": 126, "text": 74, "scroll": 17, "hotkey": 9, "drag": 9, "stop": 6
+    },
+    "answerShape": {
+      "session": {"id": "string"},
+      "transport": {"type": "webrtc", "sdp": "string"}
+    }
+  },
+  "literalGroups": {
+    "eventCandidates": [
+      "computer.commands", "computer.label.updated", "computer.safety.started",
+      "computer.safety.finished", "computer.inspect.started", "computer.command.results",
+      "computer.input.nack", "input.text.append", "tool.result.submit", "telemetry.report",
+      "memory.attachment.request", "memory.attachment.unavailable", "memory.attachment.chunk",
+      "memory.history.page", "memory.history.request"
+    ],
+    "inDiagnosticText": ["session.created"],
+    "commandCandidates": [
+      "annotations.clear", "confirm.cancel", "canvas.list", "task.activate", "task.dismiss", "task.finish"
+    ],
+    "fieldCandidates": [
+      "batch_seq", "updates", "command_id", "command_type", "input_video_capture_ntp_ms",
+      "state_revision", "window_index", "frame_id", "event_id", "submission_id",
+      "label_id", "client_event_id", "update_id", "check_id", "call_id", "task_id",
+      "drawing_id", "canvas_id", "text_style", "start_degrees", "end_degrees",
+      "wire_bytes_available", "rejected_event_type"
+    ],
+    "logAndTimingCandidates": [
+      "skydive_v1_event", "skydive_v1_wire_events", "native_wire_events", "connection_entry",
+      "offer_to_data_channel_open_ms", "data_channel_open_to_session_created_ms",
+      "observed_at_ntp_ms", "capture_to_ready_ms", "ready_to_start_ms",
+      "input_video_queued_ts", "engine_request_start_ts", "input_frame_received_ts",
+      "input_frame_enqueued_ts", "input_frame_injected_ts", "frame_completed_ts",
+      "webrtc_frame_timestamp_ns", "estimated_video_capture_ntp_ms", "source_capture_time_us"
+    ]
+  },
+  "hypotheses": [
+    {"case": "created", "candidate": "session.created", "basis": "Handshake diagnostic mentions the event explicitly."},
+    {"case": "commands", "candidate": "computer.commands", "basis": "Associated batch-like tuple, session nextBatch, batch_seq and updates."},
+    {"case": "label", "candidate": "computer.label.updated", "basis": "Label naming and label_id."},
+    {"case": "safetyStarted", "candidate": "computer.safety.started", "basis": "Name similarity only."},
+    {"case": "safetyFinished", "candidate": "computer.safety.finished", "basis": "Name similarity and outcome fields."},
+    {"case": "inspectStarted", "candidate": "computer.inspect.started", "basis": "Name similarity only."},
+    {"case": "attachmentRequest", "candidate": "memory.attachment.request", "basis": "HistoryAttachmentRequest associated value."},
+    {"case": "attachmentChunk", "candidate": "memory.attachment.chunk", "basis": "HistoryAttachmentChunk associated value."},
+    {"case": "attachmentUnavailable", "candidate": "memory.attachment.unavailable", "basis": "HistoryAttachmentUnavailable associated value."},
+    {"case": "historyRequest", "candidate": "memory.history.request", "basis": "HistoryPageRequest associated value."}
+  ]
+}
