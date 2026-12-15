@@ -37,6 +37,8 @@ For a runnable example see [media_roundtrip.py](../examples/media_roundtrip.py).
 
 The [aiortc peer API](https://aiortc.readthedocs.io/en/latest/api.html) handles ICE, DTLS, SRTP and SCTP. The client defaults to no external ICE servers. A supplied RTCConfiguration can override that. Only exchange SDP with trusted peers. By default, both peers must create an ordered, negotiated channel with ID 0 and the empty label. Set `channel_id=None, channel_label="events"` for the previous in-band behavior. An adapter must preserve zero as a valid ID. Use `offer.channel_id is not None` when testing for its presence.
 
+The default [media profile](media-negotiation.md) offers Opus audio and H.264 video on bidirectional transceivers with maximum bundling. Return media is consumed without playback. Import `MediaProfile` from `skydive` and pass `media_profile=MediaProfile.SEND_ONLY` to retain the general send-only profile. A supplied RTCConfiguration also overrides the bundle policy.
+
 The setup timeout defaults to 15 seconds. Use an outer asyncio timeout for decision deadlines. The optional `wait_for_session=True` gate additionally waits for a parsed session creation event and rejects early batches. With this gate enabled, the client also defers reads from both media sources until the channel opens and the announcement arrives. Without a gate, media can start as soon as WebRTC connects.
 
 ## JSON session negotiation
@@ -121,4 +123,4 @@ The opt-in integration suite opens two local WebRTC peers. One test creates a ne
 | Right | 880 Hz | 900 Hz | Left |
 | Left | 880 Hz | 900 Hz | Right |
 
-These are local results on Apple silicon with Python 3.13, aiortc 1.17.2 and PyAV 19.1.0. The 20 ms analysis window gives a 50 Hz frequency bin. The encoder reported an unused libvpx partitions option. The remote peer decoded the expected image contrast and audio in all four cases. The heading test uses an invented command implemented by the controlled peer. None of these results verifies Skydive backend access or desktop parity.
+These are local results on Apple silicon with Python 3.13, aiortc 1.17.2 and PyAV 19.1.0. The 20 ms analysis window gives a 50 Hz frequency bin. The remote peer decoded the expected image contrast and audio in all four cases. The heading test uses an invented command implemented by the controlled peer. None of these results verifies Skydive backend access or desktop parity.

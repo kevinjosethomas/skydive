@@ -2,16 +2,19 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
-from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription, MediaStreamTrack
+from aiortc import MediaStreamTrack, RTCBundlePolicy, RTCConfiguration, RTCPeerConnection, RTCSessionDescription
+from aiortc.contrib.media import MediaBlackhole
 from aiortc.mediastreams import MediaStreamError
 
 from .actions import (ActionSpace, Batch, CloseReason, Event, InputAccepted, Operation, ProtocolError,
                       SessionClosed, SessionCreated, decode_event)
+from .media import MediaProfile, desktop_codecs
 from .outbound import Outbound, command_result, typed_input
 
 T = TypeVar("T")
@@ -37,12 +40,17 @@ Decoder = Callable[[str | bytes], Batch | SessionCreated | SessionClosed | Input
 
 
 class _Sender(MediaStreamTrack):
-    def __init__(self, source: MediaStreamTrack, fail, enabled: asyncio.Event):
+    def __init__(self, source: MediaStreamTrack, fail, enabled: asyncio.Event, *, track_id: str | None):
         super().__init__()
         self.kind = source.kind
         self.source = source
         self._fail = fail
         self._enabled = enabled
+        self._track_id = track_id
+
+    @property
+    def id(self) -> str:
+        return self._track_id or super().id
 
     async def recv(self):
         await self._enabled.wait()
@@ -62,6 +70,7 @@ class Client(Generic[T]):
                  video: MediaStreamTrack | None = None, audio: MediaStreamTrack | None = None,
                  channel_label: str = "", channel_id: int | None = 0,
                  configuration: RTCConfiguration | None = None,
+                 media_profile: MediaProfile = MediaProfile.DESKTOP,
                  require_native_actions: bool = False, decoder: Decoder = decode_event,
                  wait_for_session: bool = False,
                  queue_limit: int = 128, timeout: float = 15):
@@ -76,7 +85,10 @@ class Client(Generic[T]):
             raise ValueError("invalid negotiated channel id")
         self._signal, self._space, self._decoder = signal, actions, decoder
         self._tracks = [t for t in (audio, video) if t is not None]
-        self._config = configuration or RTCConfiguration(iceServers=[])
+        self._desktop = MediaProfile(media_profile) == MediaProfile.DESKTOP
+        policy = RTCBundlePolicy.MAX_BUNDLE if self._desktop else RTCBundlePolicy.BALANCED
+        self._config = configuration or RTCConfiguration(iceServers=[], bundlePolicy=policy)
+        self._sink = MediaBlackhole()
         self._label, self._id = channel_label, channel_id
         self._native, self._timeout = require_native_actions, timeout
         self._peer: RTCPeerConnection | None = None
@@ -110,8 +122,14 @@ class Client(Generic[T]):
         try:
             async with asyncio.timeout(self._timeout):
                 pc = self._peer = RTCPeerConnection(self._config)
+                pc.on("track", self._sink.addTrack)
                 for track in self._tracks:
-                    pc.addTransceiver(_Sender(track, self._fail, self._media_enabled), direction="sendonly")
+                    name = "audio" if track.kind == "audio" else "screen"
+                    sender = _Sender(track, self._fail, self._media_enabled,
+                                     track_id=name if self._desktop else None)
+                    transceiver = pc.addTransceiver(sender, direction="sendrecv" if self._desktop else "sendonly")
+                    if self._desktop:
+                        transceiver.setCodecPreferences(desktop_codecs(track.kind))
                 channel = self._channel = pc.createDataChannel(
                     self._label, ordered=True, negotiated=self._id is not None, id=self._id)
                 channel.on("message", self._on_message)
@@ -128,7 +146,16 @@ class Client(Generic[T]):
                     if pc.connectionState in ("failed", "closed"):
                         self._fail(ConnectionError("WebRTC peer disconnected"))
 
-                await pc.setLocalDescription(await pc.createOffer())
+                local = await pc.createOffer()
+                if self._desktop:
+                    # aiortc has no public stream ID setter. Only change our own
+                    # media-level MSID lines, before committing the description.
+                    local.sdp, count = re.subn(
+                        r"(?m)^a=msid:[^ \r\n]+ (?=(?:audio|screen)\r?$)", "a=msid:skydive ", local.sdp,
+                    )
+                    if count != len(self._tracks):
+                        raise ProtocolError("unexpected local media stream identifiers")
+                await pc.setLocalDescription(local)
                 requested = self._space.names if self._native else ()
                 answer = await self._signal(Offer(pc.localDescription.sdp, self._label, self._id, requested))
                 if not set(requested).issubset(answer.accepted_actions):
@@ -141,6 +168,7 @@ class Client(Generic[T]):
                 if not self._wait_for_session:
                     self._media_enabled.set()
                 await pc.setRemoteDescription(RTCSessionDescription(sdp=answer.sdp, type="answer"))
+                await self._sink.start()
                 await self._open.wait()
                 if self._wait_for_session:
                     await self._created.wait()
@@ -354,6 +382,7 @@ class Client(Generic[T]):
 
     async def _finish_shutdown(self):
         try:
+            await self._sink.stop()
             if self._peer is not None:
                 await self._peer.close()
         finally:

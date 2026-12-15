@@ -3,11 +3,29 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterable
+from enum import StrEnum
 from fractions import Fraction
 
-from aiortc import MediaStreamTrack
+from aiortc import MediaStreamTrack, RTCRtpSender
 from aiortc.mediastreams import MediaStreamError
 from av import AudioFrame, VideoFrame
+
+
+class MediaProfile(StrEnum):
+    """Desktop offer inferred from the installed build, or the original generic sender."""
+
+    DESKTOP = "desktop"
+    SEND_ONLY = "sendonly"
+
+
+def desktop_codecs(kind: str):
+    """Use capabilities from this aiortc build, including its H.264 variants."""
+    primary = {"audio": "audio/opus", "video": "video/h264"}[kind]
+    allowed = {primary} if kind == "audio" else {primary, "video/rtx"}
+    codecs = [c for c in RTCRtpSender.getCapabilities(kind).codecs if c.mimeType.lower() in allowed]
+    if not any(c.mimeType.lower() == primary for c in codecs):
+        raise RuntimeError(f"desktop media profile requires {primary}")
+    return codecs
 
 
 class _TimedTrack(MediaStreamTrack):

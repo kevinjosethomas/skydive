@@ -18,6 +18,7 @@ The [Python SDK](docs/headless.md) sends audio and video from your own sources, 
 
 | Question | Research |
 | --- | --- |
+| What media does the SDK offer? | [Desktop profile and native WebRTC comparison](docs/media-negotiation.md) |
 | How are typed inputs and command results sent? | [Outbound JSON and WebRTC framing](docs/outbound.md) |
 | What does the desktop decoder read? | [Inbound command batches](docs/inbound-decoder.md) · [Partial JSON Schema](catalog/commands.schema.json) · [Static name mappings](catalog/decoder-names.json) |
 | Is the Connection Log visible? | [Menu and settings checks](docs/log-access.md) |
@@ -75,6 +76,8 @@ The [Python SDK](docs/headless.md) sends audio and video from your own sources, 
 **2026-12-14** · Compared [ChatGPT sign-in and realtime declarations](docs/app-server.md#sign-in-and-the-bundled-helper) across the bundled and standalone Codex CLIs.
 
 **2026-12-14** · Added [JSON signaling and session ID checks](docs/headless.md#json-session-negotiation) with tests for authenticated local HTTPS offers and withheld media on setup failure.
+
+**2026-12-14** · Compared [Python and native WebRTC offers](docs/media-negotiation.md) and verified negotiation with an independent public framework.
 
 ## Check the catalog
 

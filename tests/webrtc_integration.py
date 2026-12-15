@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from aiortc import RTCSessionDescription
+from aiortc.sdp import SessionDescription
 
 from skydive import (
     ActionSpace, Answer, AudioInput, Axis, AxisMode, Client, CloseReason, Move, VideoInput,
@@ -34,6 +35,33 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
                 action, _, _ = await trial(right, hz, dcid, binary)
                 self.assertEqual(action, expected)
 
+    async def test_duplex_media_without_playback(self):
+        peer = LocalPeer()
+        self.addAsyncCleanup(peer.peer.close)
+        return_audio = AudioInput(tone(440))
+        self.addAsyncCleanup(return_audio.aclose)
+        peer.peer.addTrack(return_audio)
+        consumed = asyncio.Event()
+
+        async def signal(offer):
+            # Observe the receiver before the SDK starts consuming its audio.
+            @client._peer.on("track")
+            def observe(track):
+                receive = track.recv
+
+                async def counted():
+                    frame = await receive()
+                    consumed.set()
+                    return frame
+
+                track.recv = counted
+
+            return await peer.signal(offer)
+
+        client = Client(signal, ActionSpace({"computer.move": Move.parse}), audio=AudioInput(tone(880)))
+        async with asyncio.timeout(10), client:
+            await asyncio.gather(consumed.wait(), peer.tracks["audio"].recv())
+
     async def test_independently_configured_channel_zero(self):
         peer = LocalPeer()
         self.addAsyncCleanup(peer.peer.close)
@@ -52,6 +80,10 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((offer.label, offer.channel_id), ("", 0))
             await peer.peer.setRemoteDescription(RTCSessionDescription(sdp=offer.sdp, type="offer"))
             await peer.peer.setLocalDescription(await peer.peer.createAnswer())
+            answer = SessionDescription.parse(peer.peer.localDescription.sdp)
+            audio, video, _ = answer.media
+            self.assertEqual({c.mimeType.lower() for c in audio.rtp.codecs}, {"audio/opus"})
+            self.assertEqual({c.mimeType.lower() for c in video.rtp.codecs}, {"video/h264", "video/rtx"})
             return Answer(peer.peer.localDescription.sdp)
 
         async with asyncio.timeout(10):

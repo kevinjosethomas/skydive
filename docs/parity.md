@@ -5,6 +5,7 @@
 | Check | Reference evidence today | What would count as a pass |
 | --- | --- | --- |
 | Session initialization | Five filtered offers in two variants and five matching answer shapes | A supported client accepts both variants, including missing fields, and can establish and close an approved test session. |
+| Media negotiation | [Static configuration and independent native offer and answer](media-negotiation.md) | Compare an authorized desktop offer and answer with the SDK, then verify actual audio and video delivery. |
 | Message serialization | [Static decoder and partial inbound schema](inbound-decoder.md) | Independent, direction-labeled application buffers for the same synthetic run. Match message boundaries, order, text or binary kind and bytes. Report any known representation changes separately. |
 | Actions | 11 observed ready labels, 33 local kinds | Match per-action inputs and resulting simulator state. Test every supported kind. Leave uncovered kinds explicitly unverified. |
 | Streaming | Four operation names and batch-related type evidence | Compare begin, partial updates, completion, interruption and repeated updates against reference traces. Check for duplicate execution and stale actions. |
