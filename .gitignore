@@ -25,3 +25,10 @@ private/
 
 # Local comparison samples
 *.bin
+
+# Swift and Python build products
+.build/
+.swiftpm/
+dist/
+build/
+*.egg-info/

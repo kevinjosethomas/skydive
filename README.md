@@ -1,8 +1,14 @@
 # Skydive
 
-Independent interoperability research on Skydive for macOS. The goal is to understand how a real Skydive session might drive a simulator with different observations and controls. This repository contains evidence and design notes. It has no affiliation with OpenAI.
+Independent Skydive interoperability research for macOS. This project has no affiliation with OpenAI.
 
-**Current result.** The desktop build includes a connection log, a typed event model and a JSON validation path. No verified sample connects the log's displayed bytes to the original WebRTC application message. No third-party Skydive client has been demonstrated.
+## Run a simulation
+
+[Build and install the Python wheel](docs/client.md) on Apple silicon, then run `skydive-canvas grid` or `skydive-canvas sensors`. The compiled canvas displays an observation and returns one of your allowed actions to Python. The desktop participant must choose a button in the visible window.
+
+**Verified locally.** Computer-use clicks completed both simulations. The Skydive-driven trial received no decision. The separate Swift decoder covers part of the inferred inbound schema. No direct Skydive backend connection or byte parity has been demonstrated.
+
+## Protocol research
 
 | Question | Research |
 | --- | --- |
@@ -46,6 +52,8 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 **2026-12-14** · Recovered 106 string mappings from the compiled selectors and traced the command batch decoder. Published a partial offline schema.
 
 **2026-12-14** · Cross-checked all 106 names against separate string tables and traced the nested command prefix and typed reads for 11 kinds.
+
+**2026-12-14** · Added the [Swift package and Python desktop adapter](docs/client.md), two bundled simulations and an offline command batch decoder.
 
 ## Check the catalog
 

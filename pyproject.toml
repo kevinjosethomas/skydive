@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=75", "wheel>=0.45"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skydive-canvas-client"
+version = "0.1.0"
+description = "Typed Python interface to a local macOS simulation canvas"
+requires-python = ">=3.11"
+
+[tool.setuptools]
+package-dir = {"" = "python"}
+packages = ["skydive_client", "skydive_client.examples"]
+
+[project.scripts]
+skydive-canvas = "skydive_client.__main__:main"
