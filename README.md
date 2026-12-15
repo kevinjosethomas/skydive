@@ -45,6 +45,8 @@ Independent interoperability research on Skydive for macOS. The goal is to under
 
 **2026-12-14** · Recovered 106 string mappings from the compiled selectors and traced the command batch decoder. Published a partial offline schema.
 
+**2026-12-14** · Cross-checked all 106 names against separate string tables and traced the nested command prefix and typed reads for 11 kinds.
+
 ## Check the catalog
 
-Run `python3 -m unittest discover -s tests -v` with Python 3.10 or later. Install `jsonschema==4.26.0` to include the two optional synthetic schema tests. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.
+Run `python3 -m unittest discover -s tests -v` with Python 3.10 or later. Install `jsonschema==4.26.0` to include the four optional synthetic schema tests. These checks validate internal consistency and compare the catalog with summarized observations. They do not test any live service or require a Skydive installation.

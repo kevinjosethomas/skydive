@@ -71,3 +71,33 @@ class CommandSchema(unittest.TestCase):
             self.assertFalse(self.valid(dict(base, field="points", append=value)))
         self.assertFalse(self.valid(dict(base, field="points")))
         self.assertTrue(self.valid(dict(base, future_field=True)))
+
+    def test_nested_names_and_prefix(self):
+        command = SCHEMA["$defs"]["command"]
+        self.assertEqual(command["properties"]["type"]["enum"],
+                         ["computer." + k for k in GROUPS["Command.Kind"].values()])
+        base = {"op": "ready", "command_id": "example"}
+        self.assertTrue(self.valid(dict(base, command=None)))
+        for kind in ("text", "computer.unknown", "computer."):
+            self.assertFalse(self.valid(dict(base, command={"type": kind, "text": "demo"})))
+        # A standalone command_type field is separate from the nested type.
+        self.assertTrue(self.valid(dict(base, command_type="future")))
+
+    def test_kind_specific_projections(self):
+        cases = [
+            ("click", "button", "example"), ("drag", "button", "example"),
+            ("text", "text", "sample"), ("scroll", "dy", -1),
+            ("hotkey", "name", "example"), ("sleep", "ms", 1.25),
+            ("wait", "timestamp", 1.5), ("canvas", "canvas_id", "example"),
+            ("task.activate", "task_id", 1), ("task.dismiss", "task_id", 2),
+            ("task.finish", "task_id", 3),
+        ]
+        for kind, key, value in cases:
+            with self.subTest(kind=kind):
+                cmd = {"type": "computer." + kind}
+                update = {"op": "ready", "command_id": "example", "command": cmd}
+                self.assertFalse(self.valid(update))
+                cmd[key] = True
+                self.assertFalse(self.valid(update))
+                cmd[key] = value
+                self.assertTrue(self.valid(update))

@@ -24,7 +24,7 @@
         },
         "command_type": {"type": ["string", "null"]},
         "field": {"type": ["string", "null"]},
-        "command": {"description": "Opaque nested Command. No per-kind validation."},
+        "command": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/command"}]},
         "preview": {"description": "Ink or Placement depending on the selected branch."},
         "append": {"description": "Only the text and points branches are constrained."}
       },
@@ -36,6 +36,61 @@
         {
           "if": {"required": ["field"], "properties": {"field": {"const": "points"}}},
           "then": {"required": ["append"], "properties": {"append": {"type": "array", "items": {"type": "string"}}}}
+        }
+      ]
+    },
+    "command": {
+      "type": "object",
+      "description": "Partial projection for a nested command that decodes successfully. Does not assert that the outer update rejects a malformed nested command.",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": [
+            "computer.move", "computer.click", "computer.drag", "computer.scroll",
+            "computer.press", "computer.hold", "computer.hotkey", "computer.text",
+            "computer.sleep", "computer.wait", "computer.stop", "computer.hangup",
+            "computer.release", "computer.inspect", "computer.box", "computer.fill",
+            "computer.rect", "computer.line", "computer.platter", "computer.circle",
+            "computer.arc", "computer.polyline", "computer.label", "computer.canvas",
+            "computer.ink", "computer.angle", "computer.confirm", "computer.confirm.cancel",
+            "computer.canvas.list", "computer.annotations.clear", "computer.task.activate", "computer.task.dismiss",
+            "computer.task.finish"
+          ]
+        },
+        "drawing_id": {"type": ["string", "null"]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"enum": ["computer.click", "computer.drag"]}}},
+          "then": {"required": ["button"], "properties": {"button": {"type": "string"}}}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["computer.text"]}}},
+          "then": {"required": ["text"], "properties": {"text": {"type": "string"}}}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["computer.scroll"]}}},
+          "then": {"required": ["dy"], "properties": {"dy": {"type": "integer"}}}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["computer.hotkey"]}}},
+          "then": {"required": ["name"], "properties": {"name": {"type": "string"}}}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["computer.sleep"]}}},
+          "then": {"required": ["ms"], "properties": {"ms": {"type": "number"}}}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["computer.wait"]}}},
+          "then": {"required": ["timestamp"], "properties": {"timestamp": {"type": "number"}}}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["computer.canvas"]}}},
+          "then": {"required": ["canvas_id"], "properties": {"canvas_id": {"type": "string"}}}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["computer.task.activate", "computer.task.dismiss", "computer.task.finish"]}}},
+          "then": {"required": ["task_id"], "properties": {"task_id": {"type": "integer"}}}
         }
       ]
     }

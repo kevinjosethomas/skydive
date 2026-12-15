@@ -35,8 +35,29 @@ The local typing flag is set on a begin operation with `computer.text`. It is ab
 
 Other branches in the same decoder compare `computer.label.updated` and read a string `label_id` and optional string `title`. A `tool.call` branch reads a string `call_id`. These are partial observations of individual branches. The published schema covers only the command batch.
 
+## Nested command discriminator
+
+**Independent static check.** Six separate arrays of static strings agree in order and spelling with every one of the 106 selector results. Both representations come from the same build. This cross-check guards against a misread selector, while only independent samples can test transport fidelity.
+
+The nested Command decoder reads its own `type` string. It checks for the prefix `computer.`, takes the suffix and looks it up in the 33-entry command-kind switch. The kind index selects one of 23 initial branches. Some kinds share a branch, and later logic may still distinguish them. This is stronger evidence than the kind names alone. The prefix check applies specifically to `command.type`. The enclosing `command_type` is a separate optional field. The schema does not assume agreement between the two.
+
+The schema combines the prefix and the 33 suffixes and projects the following typed reads. Each row identifies only one read per branch. Extra fields, value constraints and subsequent processing remain open.
+
+| Suffix after `computer.` | Key | Swift read |
+| --- | --- | --- |
+| click, drag | `button` | String |
+| text | `text` | String |
+| scroll | `dy` | Int |
+| hotkey | `name` | String |
+| sleep | `ms` | Double |
+| wait | `timestamp` | Double |
+| canvas | `canvas_id` | String |
+| task.activate, task.dismiss, task.finish | `task_id` | Int |
+
+A common path also reads an optional string `drawing_id`. The task identifier is an integer in this branch even though `command_id` is a string in the update. The schema describes a successfully decoded nested command. The outer update may recover from a malformed command by discarding it. A schema rejection therefore does not predict rejection of a whole batch.
+
 ## Validation and limits
 
-Run `python3 -m unittest discover -s tests` with `jsonschema==4.26.0` installed to include the two schema tests. Without that dependency the two tests skip. The suite checks enum alignment, numeric limits, identifier spelling and conditional append types with invented data. It cannot verify the desktop decoder at runtime.
+Run `python3 -m unittest discover -s tests` with `jsonschema==4.26.0` installed to include the four schema tests. Without that dependency the two tests skip. The suite checks enum alignment, numeric limits, identifier spelling and conditional append types with invented data. It cannot verify the desktop decoder at runtime.
 
-The schema intentionally permits extra keys and leaves nested command and preview bodies opaque. It models expected values, so it may reject malformed timestamps the app discards and accept incomplete nested values the app rejects. A valid instance conveys no authority to execute an action. No message boundaries, text or binary kind, wrapping, outbound result schema, interruption behavior, authentication mechanism or service compatibility follow from this analysis. [Parity checks](parity.md) still need independent reference messages.
+The schema intentionally permits extra keys and leaves preview bodies and most nested command fields unconstrained. It models expected values, so it may reject malformed timestamps the app discards and accept incomplete nested values the app rejects. A valid instance conveys no authority to execute an action. No message boundaries, text or binary kind, wrapping, outbound result schema, interruption behavior, authentication mechanism or service compatibility follow from this analysis. [Parity checks](parity.md) still need independent reference messages.
