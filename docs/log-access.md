@@ -10,10 +10,13 @@
 | View and Window | Standard window actions. No log item appeared. |
 | Skydive | Settings and About were available. About showed the version and icon. |
 | Help and Edit | Help, feedback and editing commands. No log item appeared. |
-| Settings | Selecting Settings did not produce a settings pane in the Skydive app tree. The host app could not be inspected. |
+| Standalone Settings command | Selecting Settings did not produce a pane in the Skydive app tree. |
+| Host integration panel | A user-supplied screenshot shows Open Skydive, Custom instructions, Model speed, Mouse speed, Keep focus in Skydive and Memory. No Connection Log, Developer Settings, Diagnostics, recording or export control is visible. |
 | Alternate commands | The automation could not complete an Option-click on Session. Alternate menu items remain unverified. |
 
-The [documented entry point](https://learn.chatgpt.com/docs/features/skydive) is **Settings → Integrations → Skydive** in the desktop host. The public guide does not describe a Connection Log shortcut or a raw export. Only the six menus of the separate Skydive app were inspected. Do not infer that the account lacks a feature from the unavailable host settings.
+The [documented entry point](https://learn.chatgpt.com/docs/features/skydive) is **Settings → Integrations → Skydive** in the desktop host. The public guide does not describe a Connection Log shortcut or a raw export. The supplied screenshot confirms that this is the panel reviewed. Model speed appeared disabled and labeled **Unavailable**. The screenshot gives no reason for that state and no evidence that it affects logging. The Memory control resets state and offers no export. No settings were changed.
+
+This closes the question about the visible host panel. It leaves session-only controls, alternate menu items and eligibility for diagnostics unresolved. The image itself is excluded from the repository.
 
 ## Static evidence for separate UI and logging state
 
