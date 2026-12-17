@@ -1,9 +1,7 @@
 """Opt-in traffic between two controlled local peers without public ICE servers."""
 import asyncio
 import json
-import sys
 import unittest
-from pathlib import Path
 
 from aiortc import RTCSessionDescription
 from aiortc.sdp import SessionDescription
@@ -13,7 +11,6 @@ from skydive import (
     Operation, ProtocolError, RemoteError, Scroll,
 )
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
 from media_roundtrip import LocalPeer, Step, frames, tone, trial
 
 

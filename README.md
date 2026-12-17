@@ -33,31 +33,40 @@ A prompt can teach the model what each control means. Describe the bindings in `
 
 See the [action schemas](docs/API.md#action-schemas) for all 33 known command names and their available fields.
 
-## Play Snake
+## Live examples
 
-**The default player is a local pathfinding bot.** Only `--signal` connects the game to an external adapter.
+Both examples require an authenticated Skydive signaling adapter. Put `my_adapter.py` beside the scripts and implement an async `signal(offer)` returning an `Answer` with a session ID. Neither script has a local player. Only the simulation window and typed instruction are streamed. Press Esc to exit or pass `--headless` to hide the window.
 
-Run from the repository root with [uv](https://docs.astral.sh/uv/). The script installs its own dependencies, including the published client.
+### SO-101 robot arm
+
+[SO-101](examples/so101.py) uses the [LeRobot SO-101 environment plugin](https://github.com/isaka1022/so101-sim2real) through Gymnasium. It runs in MuJoCo and never connects to hardware.
 
 ```sh
-uv run examples/snake.py
+uv run examples/so101.py --signal my_adapter:signal --task pick --trace
+uv run examples/so101.py --signal my_adapter:signal --task place --trace
 ```
 
-The [Snake client](examples/snake.py) streams only its Pygame board at 20 fps. A [local WebRTC peer](examples/snake_peer.py) finds the head and fruit in decoded H.264 frames, plans a path and sends frame-stamped `computer.press` commands. The client maps those commands to `Turn` values and reports whether each turn was accepted. The default player needs no credentials or external inference.
+Skydive sees the front camera and a control legend. Each key selects one motion. The adapter uses simulator coordinates and inverse kinematics to translate it into `[dx, dy, dz, grasp]` steps. It waits for another model command before starting the next motion. This tests task sequencing with simulator assistance, not raw joint control.
 
-| Mode | Command |
+| Keys | Motion |
 | --- | --- |
-| Local bot with custom Snake commands | `uv run examples/snake.py --actions snake` |
-| Arrow keys or WASD | `uv run examples/snake.py --human` |
-| Repeatable terminal demo | `uv run examples/snake.py --headless --steps 30 --seed 42` |
-| Remapped keys with an external adapter | `uv run examples/snake.py --signal my_adapter:signal --actions oiup --speed 1 --trace` |
-| Your own authenticated adapter | `uv run examples/snake.py --signal my_adapter:signal --speed 1` |
+| H / D | Hover over the cube / descend to grasp height |
+| C / O | Close / open the gripper |
+| L | Lift |
+| T / B / R (place only) | Carry toward the goal / lower / retreat |
 
-By default the peer sends `{"type":"computer.press","key":"up"}`. With `--actions snake` it sends `{"type":"snake.turn","direction":"up"}`. Both map to the same four turns. This changes the nested command inside `computer.commands`. With an external adapter the flag changes the instruction and local parser only. The remote service must already support the custom command.
+A successful key receipt means a motion was accepted. Only the environment's `info["succeed"]` determines task success. Use `--randomize --seed 7` for a different layout. The default uses fixed positions and a 60-second session limit. Live runs of both tasks have succeeded, but some sessions streamed frames without receiving any command batches. Check `--trace` for `batches=0` if the arm stays still.
 
-For the adapter mode, put `my_adapter.py` beside the example and supply an async `signal(offer)` returning an `Answer` with a session ID. This sends the game frames and instruction to your configured peer. The snake moves right automatically once connected. The game clock advances it even without input. Only perpendicular turns change its heading. Press Esc to exit.
+### Snake
 
-Use `--trace` to compare received command batches with mapped, unmapped and stale actions. A mapped key can still be ignored if it repeats or reverses the heading, or if another turn is already queued. External sessions can reach the wall before the first turn.
+[Snake](examples/snake.py) uses [Gymnasium Snake Game](https://pypi.org/project/gymnasium-snake-game/) for gameplay and rendering. The snake moves automatically at one tile per second. The model only needs to turn. The second command changes the prompt and local key bindings to O up, I down, U left and P right.
+
+```sh
+uv run examples/snake.py --signal my_adapter:signal --trace
+uv run examples/snake.py --signal my_adapter:signal --actions oiup --trace
+```
+
+`--trace` reports decoded command batches and counts of mapped, unmapped and stale actions. Sessions can reach the wall without receiving any commands.
 
 ## Typed session
 
@@ -120,7 +129,7 @@ A result receipt is correlated by its own event ID and cannot satisfy an input r
 ```sh
 .venv/bin/python -m unittest discover -s tests -p 'test_*.py'
 .venv/bin/python tests/session_integration.py -v
-uv run --no-project --with . --with pygame-ce --with numpy python tests/snake_integration.py -v
+uv run --python 3.12 --no-project --with . --with gymnasium-snake-game==0.2.1 --with lerobot-env-so101==0.4.0 python tests/example_integration.py -v
 ```
 
 The tests use local fixtures and do not contact a live service. A live session requires your authenticated signaling adapter.

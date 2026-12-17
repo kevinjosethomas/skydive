@@ -8,7 +8,6 @@ import ipaddress
 import json
 import secrets
 import ssl
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -25,7 +24,6 @@ from skydive import (
     SignalingError, VideoInput,
 )
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
 from media_roundtrip import LocalPeer, frames, tone
 
 
