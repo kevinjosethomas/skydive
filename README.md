@@ -53,7 +53,7 @@ async def observe(signal, frames):
 
 ## Examples
 
-- [SO-101](examples/so101.py) · Pick and place with a simulated robot arm in MuJoCo.
+- SO-101 in MuJoCo · [Cartesian controls](examples/so101.py) or [predefined motions using simulator coordinates](examples/so101_predefined.py).
 - [Snake](examples/snake.py) · Steer with arrow keys or custom bindings.
 
 ## How Skydive works
