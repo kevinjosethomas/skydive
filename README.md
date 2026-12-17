@@ -27,6 +27,38 @@ uv venv --python 3.13 .venv
 uv pip install --python .venv/bin/python -e '.[test]'
 ```
 
+## Remap controls
+
+A prompt can teach the model what each control means. Describe the bindings in `instruction=` and map the same inputs to your own actions with `ActionSpace`. The client sends this as typed input. Support for a separate system prompt is unverified.
+
+See the [action schemas](docs/API.md#action-schemas) for all 33 known command names and their available fields.
+
+## Play Snake
+
+**The default player is a local pathfinding bot.** Only `--signal` connects the game to an external adapter.
+
+Run from the repository root with [uv](https://docs.astral.sh/uv/). The script installs its own dependencies, including the published client.
+
+```sh
+uv run examples/snake.py
+```
+
+The [Snake client](examples/snake.py) streams only its Pygame board at 20 fps. A [local WebRTC peer](examples/snake_peer.py) finds the head and fruit in decoded H.264 frames, plans a path and sends frame-stamped `computer.press` commands. The client maps those commands to `Turn` values and reports whether each turn was accepted. The default player needs no credentials or external inference.
+
+| Mode | Command |
+| --- | --- |
+| Local bot with custom Snake commands | `uv run examples/snake.py --actions snake` |
+| Arrow keys or WASD | `uv run examples/snake.py --human` |
+| Repeatable terminal demo | `uv run examples/snake.py --headless --steps 30 --seed 42` |
+| Remapped keys with an external adapter | `uv run examples/snake.py --signal my_adapter:signal --actions oiup --speed 1 --trace` |
+| Your own authenticated adapter | `uv run examples/snake.py --signal my_adapter:signal --speed 1` |
+
+By default the peer sends `{"type":"computer.press","key":"up"}`. With `--actions snake` it sends `{"type":"snake.turn","direction":"up"}`. Both map to the same four turns. This changes the nested command inside `computer.commands`. With an external adapter the flag changes the instruction and local parser only. The remote service must already support the custom command.
+
+For the adapter mode, put `my_adapter.py` beside the example and supply an async `signal(offer)` returning an `Answer` with a session ID. This sends the game frames and instruction to your configured peer. The snake moves right automatically once connected. The game clock advances it even without input. Only perpendicular turns change its heading. Press Esc to exit.
+
+Use `--trace` to compare received command batches with mapped, unmapped and stale actions. A mapped key can still be ignored if it repeats or reverses the heading, or if another turn is already queued. External sessions can reach the wall before the first turn.
+
 ## Typed session
 
 ```python
@@ -88,6 +120,7 @@ A result receipt is correlated by its own event ID and cannot satisfy an input r
 ```sh
 .venv/bin/python -m unittest discover -s tests -p 'test_*.py'
 .venv/bin/python tests/session_integration.py -v
+uv run --no-project --with . --with pygame-ce --with numpy python tests/snake_integration.py -v
 ```
 
 The tests use local fixtures and do not contact a live service. A live session requires your authenticated signaling adapter.

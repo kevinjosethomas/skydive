@@ -1,6 +1,6 @@
 # Skydive API reference
 
-[Python client](../README.md) · [HTTP](#http-endpoints) · [WebRTC](#webrtc) · [Events](#events) · [Commands](#commands) · [Other HTTP schemas](#other-http-schemas)
+[Python client](../README.md) · [HTTP](#http-endpoints) · [WebRTC](#webrtc) · [Events](#events) · [Commands](#commands) · [Action schemas](#action-schemas) · [Other HTTP schemas](#other-http-schemas)
 
 This independent reference describes the Python wrapper, filtered desktop HTTP observations from December 2026 and names recovered from desktop build `26.1213.1002518`. It does not establish a supported public API or production compatibility. TypeScript describes JSON shapes. The examples use invented identifiers.
 
@@ -285,7 +285,11 @@ A command can arrive directly as `ready`. A streamed command starts with `begin`
 }
 ```
 
-### Built-in actions
+### Action schemas
+
+**Remapping controls.** A prompt can help the model use existing commands in a new environment. Describe the bindings in `SkydiveSession(instruction=...)` and translate the corresponding commands with `ActionSpace`. The client sends the instruction as `input.text.append` with `source: "typed"`. A separate system-prompt field is unverified. A local parser does not register a new command type with the service.
+
+#### Built-in actions
 
 The [proposal parsers](../src/skydive/proposals.py) recognize 13 actionable kinds. The session handles two terminal kinds separately.
 
@@ -312,6 +316,20 @@ export type ComputerCommand =
 - Text and labels allow up to 8,192 UTF-16 code units. Ink accepts 1 to 4,096 strings such as `"120,45"` with each point inside the referenced picture. Sleep uses nonnegative integer milliseconds in Python.
 - The client acknowledges terminal commands automatically. `computer.stop` ends a typed session but leaves voice available. `computer.hangup` ends either session.
 
+#### Additional desktop commands
+
+These 18 additional names come from the desktop decoder. The Python client has no built-in parsers for them. Only the fields recovered so far are shown.
+
+| Names                                                                          | Partial decoder evidence        |
+| ------------------------------------------------------------------------------ | ------------------------------- |
+| `wait`                                                                         | Numeric `timestamp`             |
+| `inspect`                                                                      | Body unknown                    |
+| `box`, `fill`, `rect`, `line`, `platter`, `circle`, `arc`, `polyline`, `angle` | Complete drawing shapes unknown |
+| `canvas` | String `canvas_id` |
+| `canvas.list` | Body unknown |
+| `confirm`, `confirm.cancel`                                                    | Bodies unknown                  |
+| `task.activate`, `task.dismiss`, `task.finish`                                 | Integer `task_id`               |
+
 ### Results
 
 `client.events()` yields command updates. When `event.action` is present, validate it in your environment and call `client.send_result(event.update.command_id, status)` once. The wrapper does not execute OS input.
@@ -326,21 +344,6 @@ export type ComputerCommand =
 ```
 
 The result references the command ID. Its receipt references the result's event ID and omits the submission ID. Only successes can carry a numeric timestamp. Stale commands receive `skipped` with `stale_context`. Unmapped commands receive `failed` with `invalid_command`. Invalid payloads for known parsers can fail the session.
-
-### Partial desktop command names
-
-The desktop name table includes another 18 kinds. These are not built-in Python actions.
-
-| Names                                                                          | Partial decoder evidence        |
-| ------------------------------------------------------------------------------ | ------------------------------- |
-| `wait`                                                                         | Numeric `timestamp`             |
-| `inspect`                                                                      | Body unknown                    |
-| `box`, `fill`, `rect`, `line`, `platter`, `circle`, `arc`, `polyline`, `angle` | Complete drawing shapes unknown |
-| `canvas`, `canvas.list`                                                        | String `canvas_id` for canvas   |
-| `confirm`, `confirm.cancel`                                                    | Bodies unknown                  |
-| `task.activate`, `task.dismiss`, `task.finish`                                 | Integer `task_id`               |
-
-A simulator can supply rendered frames through `VideoInput`, optional sound through `AudioInput` and a restricted `ActionSpace` to translate commands into local state changes. Registering a local parser does not establish that the peer can produce a new command kind.
 
 ## Other HTTP schemas
 
