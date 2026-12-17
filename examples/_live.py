@@ -2,11 +2,7 @@
 import argparse
 import asyncio
 import importlib
-import os
 from collections import Counter
-
-import pygame
-from av import VideoFrame
 
 
 def options():
@@ -20,17 +16,8 @@ def options():
 
 
 def adapter(args):
-    if args.headless:
-        os.environ["SDL_VIDEODRIVER"] = "dummy"
     module, name = args.signal.split(":")
     return getattr(importlib.import_module(module), name)
-
-
-async def frames():
-    """Only the example's Pygame surface is captured."""
-    while pygame.display.get_surface() is not None:
-        pixels = pygame.surfarray.array3d(pygame.display.get_surface())
-        yield VideoFrame.from_ndarray(pixels.transpose(1, 0, 2), format="rgb24")
 
 
 def key(command):
@@ -53,13 +40,10 @@ async def drive(session, accept, tick, hz, trace):
     loop = asyncio.get_running_loop()
     deadline = loop.time() + 1 / hz
     try:
-        while pygame.display.get_init():
+        while True:
             if listener.done():
                 await listener
                 raise ConnectionError("Session ended before the simulation finished")
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT or event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                    return
             if loop.time() >= deadline:
                 ticks += 1
                 if tick():

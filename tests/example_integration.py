@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
 
 import snake
 from skydive import Operation, Update
-from so101 import Arm, Phase
+from _so101 import Arm, Phase, simulation
 
 
 class SnakeTests(unittest.IsolatedAsyncioTestCase):
@@ -42,7 +42,21 @@ class SnakeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIsNone(project(invalid))
 
 
-class ArmTests(unittest.TestCase):
+class ArmTests(unittest.IsolatedAsyncioTestCase):
+    async def test_direct_camera(self):
+        args = Namespace(task="place", headless=True, seed=42, randomize=False)
+        with simulation(args) as arm:
+            stream = arm.frames()
+            first = await anext(stream)
+            self.assertEqual((first.width, first.height), (640, 480))
+            self.assertTrue(arm.start(Phase.HOVER))
+            while arm.phase:
+                arm.tick()
+            second = await anext(stream)
+            self.assertFalse((first.to_ndarray() == second.to_ndarray()).all())
+            await stream.aclose()
+
+
     def test_motion_primitives(self):
         for task, keys in (("pick", "hdcl"), ("place", "hdcltbo")):
             with self.subTest(task=task):
