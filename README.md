@@ -2,7 +2,25 @@
 
 Headless Python client for Skydive sessions over WebRTC. It sends caller-supplied video and optional audio, validates returned commands, and exposes typed action proposals. It does not move the real cursor, capture the screen, read credentials, or execute OS actions.
 
+## How Skydive works
+
+One HTTP exchange sets up the session. WebRTC then carries the media streams and an ordered data channel for JSON events.
+
+![The Python client negotiates a session with the ChatGPT API, streams media to Skydive over WebRTC, receives commands and reports action results.](assets/how-skydive-works.png)
+
+The diagram shows typed startup. Voice sessions skip `input.text.append` and its receipt, then stream audio and video after `session.created`. Your app decides which proposed actions to execute and reports the outcome of each one.
+
+See the [API reference](docs/API.md) for HTTP endpoints, WebRTC event schemas, command examples and receipt handling.
+
 ## Install
+
+Install the distribution in a uv project and import it as `skydive`.
+
+```sh
+uv add openai-skydive
+```
+
+For local development from this checkout:
 
 ```sh
 uv venv --python 3.13 .venv
@@ -26,7 +44,7 @@ async def run(signal, frames):
         async for event in client.events():
             if event.action is not None:
                 print(event.action.kind)
-                client.send_result(event.update.command_id, "succeeded")
+                client.send_result(event.update.command_id, "skipped")  # Observe only
 
 asyncio.run(run(signal, frames))
 ```
@@ -57,7 +75,7 @@ client = SkydiveSession(
 
 ## Actions and results
 
-`client.events()` yields session, command, memory, telemetry, and error events. `event.action` is set only when a ready command references a recent frame and maps through the configured action space. Validate the action against your simulator, then report the actual outcome:
+`client.events()` yields command updates. The session handles receipts internally, ignores memory and frame telemetry payloads, and raises `RemoteError` for peer errors. `event.action` is set only when a ready command references a recent frame and maps through the configured action space. Validate the action against your simulator, then report the actual outcome:
 
 ```python
 client.send_result(event.update.command_id, "succeeded")  # or failed / skipped
