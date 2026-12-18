@@ -2,7 +2,11 @@
 
 [README](../README.md) · [Python client](#python-client) · [HTTP](#http-endpoints) · [WebRTC](#webrtc) · [Events](#events) · [Commands](#commands) · [Action schemas](#action-schemas) · [Other HTTP schemas](#other-http-schemas)
 
-This independent reference describes the Python wrapper, filtered desktop HTTP observations from December 2026 and names recovered from desktop build `26.1213.1002518`. It does not establish a supported public API or production compatibility. TypeScript describes JSON shapes. With an existing Skydive token, run `uv run openai-skydive login --token` to save it as `openai-skydive/token` under your user config directory (`~/.config/openai-skydive/token` on Linux, `~/Library/Application Support/openai-skydive/token` on macOS) with owner-only permissions. `SKYDIVE_TOKEN` overrides the saved token. Use `status` to check for a credential and `logout` to remove it.
+This independent reference describes the Python wrapper, filtered desktop HTTP observations from December 2026 and names recovered from desktop build `26.1213.1002518`. It does not establish a supported public API or production compatibility. TypeScript describes JSON shapes.
+
+## Python client
+
+With an existing Skydive token, run `uv run openai-skydive login --token` to save it as `openai-skydive/token` under your user config directory (`~/.config/openai-skydive/token` on Linux, `~/Library/Application Support/openai-skydive/token` on macOS) with owner-only permissions. `SKYDIVE_TOKEN` overrides the saved token. Use `status` to check for a credential and `logout` to remove it.
 
 Run `uv run openai-skydive login` to sign in through your browser. It uses the public OAuth client ID of the open-source Codex CLI (`app_EMoamEEZ73f0CkXaXp7hrann`) with the callback `http://127.0.0.1:1455/auth/callback`, so the consent screen names Codex. This package is unofficial; it receives the access token on your machine and saves it without automatic refresh. Only a successful session confirms Skydive access.
 

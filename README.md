@@ -21,20 +21,12 @@ This library is an abstract client for the Skydive API, allowing you to set up c
 uv add openai-skydive
 ```
 
-## Examples
+[Browser sign-in](docs/API.md#python-client) names Codex. This unofficial client receives and saves the token locally.
 
-From the repo, try Snake. The first run opens your browser to sign in with the public client ID of the open-source Codex CLI, so the consent screen names Codex. This package is unofficial and saves the token in a file that only your user can read.
+## Examples
 
 ```sh
 uv run examples/snake.py
-```
-
-To sign in again, run `uv run openai-skydive login`, or `login --token` to paste a token. If you already set `SKYDIVE_TOKEN`, sign-in is skipped.
-
-[Voice chess](examples/voice_chess.py) streams the board and your microphone to Skydive. Say “E two to E four” and dictate both sides. Backspace undoes a move. Esc stops the session.
-
-```sh
-uv run examples/voice_chess.py
 ```
 
 <table>
