@@ -53,7 +53,24 @@ async def observe(signal, frames):
 
 ## Examples
 
+<table>
+  <tr>
+    <td width="52%" align="center"><a href="examples/so101_predefined.py"><strong>SO-101 · Pick and place</strong></a></td>
+    <td width="48%" align="center"><a href="examples/sawyer.py"><strong>Sawyer · Drawer and coffee machine</strong></a></td>
+  </tr>
+  <tr>
+    <td><img src="assets/demos/so101_predefined-place.gif" width="100%" alt="SO-101 picks up a cube and places it on the green target"></td>
+    <td>
+      <img src="assets/demos/sawyer-drawer-open.gif" width="100%" alt="Overhead and angled views of Sawyer pulling a drawer open"><br>
+      <img src="assets/demos/sawyer-coffee-button.gif" width="100%" alt="Sawyer presses the coffee machine button">
+    </td>
+  </tr>
+</table>
+
+Skydive selected predefined motions for SO-101 and steered Sawyer directly from two camera views.
+
 - SO-101 in MuJoCo · [Cartesian controls](examples/so101.py) or [predefined motions using simulator coordinates](examples/so101_predefined.py).
+- [Sawyer in Meta-World](examples/sawyer.py) · 14 manipulation tasks, including drawers, faucets, doors and a coffee machine.
 - [Snake](examples/snake.py) · Steer with arrow keys or custom bindings.
 
 ## How Skydive works
