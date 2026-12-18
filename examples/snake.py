@@ -1,6 +1,8 @@
 # /// script
 # requires-python = ">=3.11,<3.14"
-# dependencies = ["openai-skydive==0.1.0", "gymnasium-snake-game==0.2.1", "aiohttp"]
+# dependencies = ["openai-skydive==0.1.0", "gymnasium-snake-game==0.2.1"]
+# [tool.uv.sources]
+# openai-skydive = { path = ".." }
 # ///
 import asyncio
 import random
@@ -14,7 +16,7 @@ from _live import adapter, drive, key, options
 async def main(args):
     signal = adapter(args)
     random.seed(args.seed)
-    keys = list("oiup") if args.actions == "oiup" else ["up", "down", "left", "right"]
+    keys = {"wasd": list("wsad"), "oiup": list("oiup"), "computer": ["up", "down", "left", "right"]}[args.actions]
     bindings = dict(zip(keys, range(4)))
     actions = ActionSpace({"computer.press": lambda cmd: bindings.get(key(cmd))})
     prompt = (f"Play Snake. Press {', '.join(keys)} for up, down, left, right respectively. "
@@ -26,7 +28,7 @@ async def main(args):
 
 if __name__ == "__main__":
     parser = options()
-    parser.add_argument("--actions", choices=("computer", "oiup"), default="computer")
+    parser.add_argument("--actions", choices=("wasd", "computer", "oiup"), default="wasd")
     parser.add_argument("--speed", type=int, choices=range(1, 11), default=1)
     parser.add_argument("--steps", type=int, default=200)
     asyncio.run(main(parser.parse_args()))

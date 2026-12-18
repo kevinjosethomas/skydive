@@ -1,6 +1,8 @@
 # /// script
 # requires-python = ">=3.11,<3.14"
-# dependencies = ["openai-skydive==0.1.0", "lerobot-env-so101==0.4.0", "mujoco>=3.4,<4", "aiohttp"]
+# dependencies = ["openai-skydive==0.1.0", "lerobot-env-so101==0.4.0", "mujoco>=3.4,<4"]
+# [tool.uv.sources]
+# openai-skydive = { path = ".." }
 # ///
 """Skydive selects motions. The controller uses simulated cube and goal coordinates."""
 import asyncio

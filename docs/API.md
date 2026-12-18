@@ -1,14 +1,56 @@
 # Skydive API reference
 
-[Python client](../README.md) · [HTTP](#http-endpoints) · [WebRTC](#webrtc) · [Events](#events) · [Commands](#commands) · [Action schemas](#action-schemas) · [Other HTTP schemas](#other-http-schemas)
+[README](../README.md) · [Python client](#python-client) · [HTTP](#http-endpoints) · [WebRTC](#webrtc) · [Events](#events) · [Commands](#commands) · [Action schemas](#action-schemas) · [Other HTTP schemas](#other-http-schemas)
 
-This independent reference describes the Python wrapper, filtered desktop HTTP observations from December 2026 and names recovered from desktop build `26.1213.1002518`. It does not establish a supported public API or production compatibility. TypeScript describes JSON shapes. The examples use invented identifiers.
+This independent reference describes the Python wrapper, filtered desktop HTTP observations from December 2026 and names recovered from desktop build `26.1213.1002518`. It does not establish a supported public API or production compatibility. TypeScript describes JSON shapes. With an existing Skydive token, run `uv run openai-skydive login --token` to save it as `openai-skydive/token` under your user config directory (`~/.config/openai-skydive/token` on Linux, `~/Library/Application Support/openai-skydive/token` on macOS) with owner-only permissions. `SKYDIVE_TOKEN` overrides the saved token. Use `status` to check for a credential and `logout` to remove it.
 
-- **Observed** HTTP fields appeared in samples. The samples cannot establish every required field, enum or permission. A question mark marks a field that may be absent or whose presence is uncertain.
-- **Implemented** event types describe what the Python client sends or consumes. Numeric limits and validation rules below are local to the client.
-- **Partial** desktop names and fields have less evidence. `unknown` covers empty, null-only, filtered or undecoded values.
+Run `uv run openai-skydive login` to sign in through your browser. It uses the public OAuth client ID of the open-source Codex CLI (`app_EMoamEEZ73f0CkXaXp7hrann`) with the callback `http://127.0.0.1:1455/auth/callback`, so the consent screen names Codex. This package is unofficial; it receives the access token on your machine and saves it without automatic refresh. Only a successful session confirms Skydive access.
 
-![Session negotiation, continuous inference and shutdown](../assets/how-skydive-works.png)
+The built-in `signaler()` sends the token only to `https://chatgpt.com/realtime/sd`. When no token is saved, the first session request opens the browser sign-in and saves the token before it continues. Set `SKYDIVE_ACCOUNT_ID` if you need to select a workspace. To supply your own connection function, pass `--signal module:callable`. This overrides the built-in sign-in path.
+
+### Typed session
+
+Supply an async stream of PyAV video frames. This example prints proposed actions without executing them.
+
+```python
+from skydive import SkydiveSession, VideoInput, computer_actions, signaler
+
+async def observe(frames):
+    async with SkydiveSession(
+        signaler(),
+        computer_actions(),
+        video=VideoInput(frames, fps=20),
+        instruction="Click the red square.",
+    ) as session:
+        async for event in session.events():
+            if event.action is not None:
+                print(event.action.kind)
+                session.send_result(event.update.command_id, "failed", code="invalid_command")
+```
+
+### Configuration
+
+Choose either text or voice.
+
+| Parameter | What you provide |
+| --- | --- |
+| `signal` | An async function that authenticates the [session request](#post-realtimesd) and returns the WebRTC answer. |
+| `video` | The frames Skydive sees, such as a game board or a robot’s camera feed. |
+| `action_space` | Use `computer_actions()` for standard commands or `ActionSpace` to map them to local controls. |
+| `instruction` or `audio` | A text prompt like `"Open the drawer."` or a voice stream via `AudioInput(pcm_chunks)`. |
+
+For example, tell Skydive that **Q raises the gripper**. When it sends a `computer.press` command for Q, your Python code moves the simulated arm.
+
+<details>
+<summary>Optional connection settings</summary>
+
+| Parameter | What it controls | Default |
+| --- | --- | --- |
+| `configuration` | WebRTC network settings, such as which ICE servers to use. | No ICE servers |
+| `queue_limit` | How many incoming updates can wait for your code to process them. | 128 |
+| `timeout` | How long to wait for connection setup or an input acknowledgement. | 15 seconds |
+
+</details>
 
 ## HTTP endpoints
 

@@ -20,7 +20,7 @@ from _so101 import Arm, control, simulation
 
 class SnakeTests(unittest.IsolatedAsyncioTestCase):
     async def test_bindings_and_continuous_movement(self):
-        for mode, up, invalid in [("computer", "ArrowUp", "o"), ("oiup", "o", "up")]:
+        for mode, up, invalid in [("wasd", "W", "o"), ("computer", "ArrowUp", "o"), ("oiup", "o", "up")]:
             args = Namespace(signal="snake:main", headless=True, seed=42, steps=3,
                              speed=1, trace=False, actions=mode)
             async def check(session, steer, tick, hz, trace):

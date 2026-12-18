@@ -1,6 +1,8 @@
 # /// script
 # requires-python = ">=3.11,<3.14"
-# dependencies = ["openai-skydive==0.1.0", "metaworld==3.1.2", "packaging", "aiohttp"]
+# dependencies = ["openai-skydive==0.1.0", "metaworld==3.1.2", "packaging"]
+# [tool.uv.sources]
+# openai-skydive = { path = ".." }
 # ///
 """Vision-only Skydive control of Meta-World's Sawyer arm."""
 import asyncio

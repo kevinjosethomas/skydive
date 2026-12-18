@@ -6,15 +6,18 @@ build-backend = "hatchling.build"
 name = "openai-skydive"
 version = "0.1.0"
 description = "Unofficial headless WebRTC client for Skydive sessions"
-readme = "PYPI.md"
+readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["aiortc>=1.12,<2", "av>=14,<20"]
+dependencies = ["aiortc>=1.12,<2", "av>=14,<20", "platformdirs>=4", "aiohttp>=3.12,<4"]
+
+[project.scripts]
+openai-skydive = "skydive.login:main"
 
 [project.optional-dependencies]
-test = ["jsonschema>=4.24,<5", "numpy>=1.26", "aiohttp>=3.12,<4", "cryptography>=44"]
+test = ["jsonschema>=4.24,<5", "numpy>=1.26", "cryptography>=44"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/skydive"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/skydive", "PYPI.md", "pyproject.toml"]
+include = ["src/skydive", "README.md", "pyproject.toml"]

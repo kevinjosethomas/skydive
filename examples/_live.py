@@ -7,7 +7,7 @@ from collections import Counter
 
 def options():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--signal", required=True, metavar="MODULE:FUNCTION",
+    parser.add_argument("--signal", metavar="MODULE:FUNCTION",
                         help="your authenticated async Skydive signaling adapter")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--trace", action="store_true")
@@ -15,7 +15,10 @@ def options():
     return parser
 
 
-def adapter(args):
+def adapter(args, **settings):
+    if not args.signal:
+        from skydive import signaler
+        return signaler(**settings)
     module, name = args.signal.split(":")
     return getattr(importlib.import_module(module), name)
 
