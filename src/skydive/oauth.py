@@ -39,6 +39,8 @@ async def authorize():
         query = urlencode(dict(client_id=CLIENT_ID, response_type="code", redirect_uri=CALLBACK,
                                scope="openid profile email", state=state,
                                code_challenge_method="S256", code_challenge=challenge))
+        print("The browser will name Codex. This unofficial Skydive client uses its public "
+              "client ID and saves the access token locally.", flush=True)
         if not await asyncio.to_thread(webbrowser.open, f"{ISSUER}/oauth/authorize?{query}"):
             raise RuntimeError("Could not open the default browser.")
         code = await asyncio.wait_for(result, 180)

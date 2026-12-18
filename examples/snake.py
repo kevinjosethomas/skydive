@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.14"
-# dependencies = ["openai-skydive==0.1.0", "gymnasium-snake-game==0.2.1"]
+# dependencies = ["openai-skydive", "gymnasium-snake-game==0.2.1"]
 # [tool.uv.sources]
 # openai-skydive = { path = ".." }
 # ///

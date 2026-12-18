@@ -21,13 +21,15 @@ This library is an abstract client for the Skydive API, allowing you to set up c
 uv add openai-skydive
 ```
 
-[Browser sign-in](docs/API.md#python-client) names Codex. This unofficial client receives and saves the token locally.
+Login to ChatGPT via
+
+```sh
+uv run openai-skydive login
+```
 
 ## Examples
 
-```sh
-uv run examples/snake.py
-```
+The below [examples](examples/) have code implementation for custom video input, custom audio input, and custom action spaces.
 
 <table>
   <tr>
@@ -63,7 +65,7 @@ In [Snake](examples/snake.py), the prompt explains the key bindings. The game mo
 from skydive import ActionSpace, VideoInput
 
 turns = {"w": 0, "s": 1, "a": 2, "d": 3}  # up, down, left, right
-actions = ActionSpace({"computer.pre"ss": lambda cmd: turns.get(cmd.get("key", "").lower())})
+actions = ActionSpace({"computer.press": lambda cmd: turns.get(cmd.get("key", "").lower())})
 video = VideoInput(frames(), fps=20)
 ```
 
@@ -82,3 +84,7 @@ Earlier computer use worked one screenshot at a time. To open a menu and select 
 ![On the same timeline, Skydive finishes both clicks before the screenshot loop requests its second image. Timing is illustrative.](assets/computer-use.gif)
 
 <p align="center"><a href="docs/API.md">HTTP endpoints, WebRTC events and action schemas →</a></p>
+
+## Acknowledgments
+
+Thanks to the [Joyride](https://github.com/fundotinc/joyride) contributors for their work on Skydive for Android, which helped reverse engineer the Codex client.

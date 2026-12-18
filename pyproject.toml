@@ -1,14 +1,18 @@
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.25", "hatch-fancy-pypi-readme>=24.1"]
 build-backend = "hatchling.build"
 
 [project]
 name = "openai-skydive"
-version = "0.1.0"
-description = "Unofficial headless WebRTC client for Skydive sessions"
-readme = "README.md"
+version = "0.1.1"
+description = "Unofficial Python client for Skydive over WebRTC"
+dynamic = ["readme"]
 requires-python = ">=3.11"
 dependencies = ["aiortc>=1.12,<2", "av>=14,<20", "platformdirs>=4", "aiohttp>=3.12,<4"]
+
+[project.urls]
+Repository = "https://github.com/kevinjosethomas/skydive"
+Documentation = "https://github.com/kevinjosethomas/skydive/blob/main/docs/API.md"
 
 [project.scripts]
 openai-skydive = "skydive.login:main"
@@ -21,3 +25,15 @@ packages = ["src/skydive"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/skydive", "README.md", "pyproject.toml"]
+
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+fragments = [{ path = "README.md" }]
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(src="|\]\()(assets/)'
+replacement = '\1https://raw.githubusercontent.com/kevinjosethomas/skydive/main/\2'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(href="|\]\()((?:docs|examples)/)'
+replacement = '\1https://github.com/kevinjosethomas/skydive/blob/main/\2'
