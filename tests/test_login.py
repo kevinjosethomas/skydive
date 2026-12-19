@@ -52,6 +52,14 @@ class LoginTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(b"example-token", request["data"])
         self.assertEqual(json.loads(request["data"])["session"]["type"], "skydive")
 
+    async def test_simulated_platform(self):
+        os.environ["SKYDIVE_TOKEN"] = "example-token"
+        for host, expected in (("Linux", "macos"), ("Darwin", "macos"), ("Windows", "windows")):
+            with self.subTest(host=host), patch("skydive.auth.platform.system", return_value=host):
+                _, post = await self.negotiate()
+                session = json.loads(post.call_args.kwargs["data"])["session"]
+                self.assertEqual(session["computer"]["platform"], expected)
+
     async def test_signs_in_when_missing(self):
         with patch("skydive.login.authorize", return_value="fresh-token") as authorize:
             answer, post = await self.negotiate()
@@ -68,6 +76,23 @@ class LoginTests(unittest.IsolatedAsyncioTestCase):
         authorize.assert_awaited_once_with()
         prompt.assert_not_called()
         self.assertEqual(login.TOKEN_FILE.read_text(), "test-access")
+
+    def test_login_prints_link_before_opening_browser(self):
+        from skydive import oauth
+        url = "https://auth.openai.com/oauth/authorize?state=sample"
+        for outcome in (True, False, OSError(), oauth.webbrowser.Error()):
+            with self.subTest(outcome=outcome), redirect_stdout(StringIO()) as output:
+                def launch(link):
+                    self.assertIn(link, output.getvalue().splitlines())
+                    if isinstance(outcome, Exception):
+                        raise outcome
+                    return outcome
+
+                with patch.object(oauth.webbrowser, "open", side_effect=launch) as browser:
+                    oauth._open_browser(url)
+                browser.assert_called_once_with(url)
+                self.assertEqual(output.getvalue().count(url), 1)
+                self.assertEqual("127.0.0.1:1455" in output.getvalue(), outcome is not True)
 
     async def test_browser_callback(self):
         from urllib.parse import parse_qs, urlsplit

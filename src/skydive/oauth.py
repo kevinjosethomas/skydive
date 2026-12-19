@@ -14,6 +14,17 @@ CALLBACK = "http://127.0.0.1:1455/auth/callback"
 CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 
 
+def _open_browser(url):
+    print(f"Sign in within 3 minutes\n{url}", flush=True)
+    try:
+        if webbrowser.open(url):
+            return
+    except (webbrowser.Error, OSError):
+        pass
+    print("Open the link above. For SSH, forward port 1455 with "
+          "-L 127.0.0.1:1455:127.0.0.1:1455.", flush=True)
+
+
 async def authorize():
     state = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
@@ -41,9 +52,11 @@ async def authorize():
                                code_challenge_method="S256", code_challenge=challenge))
         print("The browser will name Codex. This unofficial Skydive client uses its public "
               "client ID and saves the access token locally.", flush=True)
-        if not await asyncio.to_thread(webbrowser.open, f"{ISSUER}/oauth/authorize?{query}"):
-            raise RuntimeError("Could not open the default browser.")
-        code = await asyncio.wait_for(result, 180)
+        await asyncio.to_thread(_open_browser, f"{ISSUER}/oauth/authorize?{query}")
+        try:
+            code = await asyncio.wait_for(result, 180)
+        except TimeoutError:
+            raise RuntimeError("Sign-in timed out. Run openai-skydive login again.") from None
         if not code:
             raise RuntimeError("Sign-in declined.")
     finally:

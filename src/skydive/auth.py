@@ -23,7 +23,8 @@ def signaler(*, context="Simulation only. No desktop access. Press one letter ke
         "type": "skydive", "input": [], "frame_telemetry": True,
         "context": context,
         "computer": {
-            "platform": {"Darwin": "macos"}.get(platform.system(), platform.system().lower()),
+            # Skydive accepts only macos and windows for the simulated computer.
+            "platform": "windows" if platform.system() == "Windows" else "macos",
             "reasoning_effort": "xhigh", "inspect": False,
             "keyboard": {"keys": list("abcdefghijklmnopqrstuvwxyz"), "symbolic_hotkeys": []},
             "command_extensions": [], "drawing": {"supported": []}, "previews": [],

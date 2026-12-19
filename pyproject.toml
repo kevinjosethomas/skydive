@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "openai-skydive"
-version = "0.1.1"
+version = "0.1.2"
 description = "Unofficial Python client for Skydive over WebRTC"
 dynamic = ["readme"]
 requires-python = ">=3.11"
